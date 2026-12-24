@@ -6,7 +6,8 @@ import { SEED } from './seed';
 
 try { process.loadEnvFile('.env'); } catch { /* no .env file: use real environment variables */ }
 
-const file = resolve(process.env.MANTIS_DB ?? './data/mantis.db');
+// Vercel only lets a function write to /tmp, and clears it often. Fine for a trial, not for real orders.
+const file = resolve(process.env.MANTIS_DB ?? (process.env.VERCEL ? '/tmp/mantis.db' : './data/mantis.db'));
 mkdirSync(dirname(file), { recursive: true });
 
 export const db = new Database(file);
