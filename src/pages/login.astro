@@ -1,0 +1,42 @@
+---
+import Base from '../layouts/Base.astro';
+import Logo from '../components/Logo.astro';
+import { limited, login, register, safeNext, startSession } from '../lib/auth';
+const isNew = Astro.url.searchParams.has('new');
+const home = (role?: string) => (role === 'admin' ? '/admin' : '/account');
+const asked = Astro.url.searchParams.get('next');
+if (Astro.locals.user) return Astro.redirect(safeNext(asked, home(Astro.locals.user.role)));
+let error = '', email = '', name = '';
+if (Astro.request.method === 'POST') {
+  const f = await Astro.request.formData();
+  email = String(f.get('email') ?? '').trim().slice(0, 200); name = String(f.get('name') ?? '').trim().slice(0, 80);
+  const pw = String(f.get('password') ?? '').slice(0, 200);
+  if (limited(`ip:${Astro.clientAddress}`, 40) || limited(`${Astro.clientAddress}|${email.toLowerCase()}`)) { error = 'Too many attempts. Please wait 15 minutes and try again.'; Astro.response.status = 429; }
+  else if (!/^[^\s@]+@[^\s@]+$/.test(email)) error = 'Enter a valid email address.';
+  else if (isNew && !name) error = 'Enter your name.';
+  else if (isNew && pw.length < 8) error = 'Use a password of at least 8 characters.';
+  else {
+    const user = isNew ? register(name, email, pw) : login(email, pw);
+    if (user) { startSession(Astro.cookies, user, (Astro.site ?? Astro.url).protocol === 'https:'); return Astro.redirect(safeNext(asked, home(user.role)), 303); }
+    error = isNew ? 'There is already an account with that email. Sign in instead.' : 'That email and password do not match.';
+  }
+  if (Astro.response.status === 200) Astro.response.status = 400;
+}
+const q = asked ? `&next=${encodeURIComponent(asked)}` : '';
+---
+<Base title={`${isNew ? 'Create account' : 'Sign in'} | Mantis Parfum`}>
+  <div class="wrap page auth">
+    <Logo part="mark" class="lm" />
+    <h1>{isNew ? 'Create your account' : 'Sign in'}</h1>
+    <p class="dim">{isNew ? 'Save your details and follow your orders.' : 'To place an order or see one you have placed.'}</p>
+    {error && <p class="note bad" role="alert">{error}</p>}
+    <form method="post" class="form">
+      {isNew && <div class="field"><label for="name">Name</label><input id="name" name="name" autocomplete="name" required maxlength="80" value={name} /></div>}
+      <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="email" required value={email} /></div>
+      <div class="field"><label for="password">Password</label><input id="password" name="password" type="password" autocomplete={isNew ? 'new-password' : 'current-password'} required minlength={isNew ? 8 : undefined} />{isNew && <small>At least 8 characters.</small>}</div>
+      <button class="btn solid wide">{isNew ? 'Create account' : 'Sign in'}</button>
+    </form>
+    <p>{isNew ? <>Already have an account? <a class="gold" href={`/login?${q.slice(1)}`}>Sign in</a></> : <>New here? <a class="gold" href={`/login?new${q}`}>Create an account</a></>}</p>
+  </div>
+</Base>
+<style>.auth { max-width: 430px; display: grid; gap: 1.2rem; } .auth :global(.lm) { height: 64px; color: var(--gold); justify-self: start; } h1 { font-size: 2.6rem; }</style>

@@ -1,0 +1,16 @@
+---
+// The floating ingredients around a bottle. `front` picks the layer before or behind the glass.
+import type { Piece } from '../lib/scents';
+interface Props { pieces: Piece[]; front?: boolean; eager?: boolean }
+const { pieces, front = false, eager = true } = Astro.props;
+---
+{pieces.filter((p) => !!p.front === front).map((p, i) => (
+  <span class="piece" style={`--x:${p.x};--y:${p.y};--s:${p.s};--r:${p.r ?? 0}deg;--d:${p.d};--i:${i};${p.blur ? `filter:blur(${p.blur}px);` : ''}${p.flip ? '--f:-1;' : ''}`}>
+    <img src={eager ? `/elements/${p.img}.webp` : undefined} data-src={eager ? undefined : `/elements/${p.img}.webp`} alt="" draggable="false" />
+  </span>
+))}
+<style is:global>
+  .piece { position: absolute; left: 50%; top: 50%; width: calc(var(--s) * var(--u)); translate: calc(-50% + (var(--x) + var(--px, 0) * var(--d) * -1.6 + var(--go, 0) * var(--d) * 22) * var(--u)) calc(-50% + (var(--y) + var(--py, 0) * var(--d) * -1.2) * var(--u)); pointer-events: none; }
+  .piece img { width: 100%; rotate: var(--r); scale: var(--f, 1) 1; animation: bob calc(7s + var(--i) * 1.3s) ease-in-out calc(var(--i) * -2.1s) infinite alternate; user-select: none; }
+  @keyframes bob { from { transform: translateY(-3.5%) rotate(-2.5deg); } to { transform: translateY(3.5%) rotate(2.5deg); } }
+</style>

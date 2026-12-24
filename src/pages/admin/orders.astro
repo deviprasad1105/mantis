@@ -1,0 +1,32 @@
+---
+import Admin from '../../layouts/Admin.astro';
+import { db } from '../../lib/db';
+import { day, inr, itemsOf, setStatus, STATUSES, type Order, type Status } from '../../lib/shop';
+if (Astro.request.method === 'POST') {
+  const f = await Astro.request.formData(), s = String(f.get('status')) as Status;
+  if (!STATUSES.includes(s) || !setStatus(Number(f.get('id')), s)) return new Response('That order cannot be changed.', { status: 400 });
+  return Astro.redirect('/admin/orders?saved', 303);
+}
+const who = Number(Astro.url.searchParams.get('customer')) || 0;
+const orders = db.prepare('SELECT o.*, u.email FROM orders o JOIN users u ON u.id=o.user_id WHERE ?=0 OR u.id=? ORDER BY o.id DESC LIMIT 200').all(who, who) as (Order & { email: string })[];
+---
+<Admin title="Orders">
+  <h1>Orders</h1>
+  {who > 0 && <p style="margin-bottom:1.5rem">Purchase history of {orders[0]?.email ?? 'this customer'}. <a class="gold" href="/admin/orders">Show all orders</a></p>}
+  {orders.length === 0 && <p class="dim">No orders yet. They appear here as soon as a customer checks out.</p>}
+  {orders.map((o) => (
+    <article>
+      <div><a class="gold num" href={`/order/${o.number}`}>{o.number}</a><br /><span class="dim">{day(o.created)}</span><br /><strong class="num">{inr(o.total)}</strong></div>
+      <div>{itemsOf(o.id).map((i) => <>{i.qty} × {i.name}<br /></>)}</div>
+      <address>{o.name}, <a href={`tel:${o.phone}`}>{o.phone}</a><br />{o.address}, {o.city}, {o.state} {o.pincode}<br /><a href={`/admin/orders?customer=${o.user_id}`} title="See everything this customer has bought">{o.email}</a></address>
+      {o.status === 'cancelled' ? <span class="dim">Cancelled, stock returned</span> : (
+        <form method="post"><input type="hidden" name="id" value={o.id} /><select class="plain" name="status" aria-label={`Status of ${o.number}`}>{STATUSES.map((s) => <option value={s} selected={s === o.status}>{s[0].toUpperCase() + s.slice(1)}</option>)}</select><button class="btn">Update</button></form>
+      )}
+    </article>
+  ))}
+</Admin>
+<script>document.querySelectorAll('form').forEach((f) => f.addEventListener('submit', (e) => { const s = f.querySelector<HTMLSelectElement>('[name=status]'); if (s?.value === 'cancelled' && !confirm('Cancel this order? The bottles go back into stock and it cannot be reopened.')) e.preventDefault(); }));</script>
+<style>
+  h1 { font-size: 2.6rem; margin-bottom: 1.8rem; } article { display: grid; grid-template-columns: 1fr 1fr 1.8fr 250px; gap: 1.6rem; padding: 1.4rem 0; border-top: 1px solid var(--line); font-size: .94rem; } address { font-style: normal; color: var(--dim); } form { display: flex; gap: .6rem; align-items: start; }
+  @media (max-width: 860px) { article { grid-template-columns: 1fr; gap: .8rem; } }
+</style>

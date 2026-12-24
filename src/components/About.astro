@@ -1,0 +1,26 @@
+---
+import type { Product } from '../lib/shop';
+interface Props { items: Product[] }
+const { items } = Astro.props;
+---
+<section class="about" id="about">
+  <div class="words">
+    <h2>About Mantis</h2>
+    <p class="lead">Mantis is a perfume house from India, owned by Vishal Singh.</p>
+    <p>We make extrait de parfum and nothing else. Every fragrance comes in the same 50 ml bottle, with the same horned cap and the same black and gold label, so the only thing left to choose is the scent.</p>
+    <p class="sign"><strong>Vishal Singh</strong><span>Owner, Mantis Parfum</span></p>
+  </div>
+  <div class="line" aria-hidden="true">
+    {items.map((p) => <img src={`/bottles/${p.slug}-sm.webp`} alt="" width="380" height="700" loading="lazy" />)}
+  </div>
+</section>
+<style>
+  .about { position: relative; overflow: hidden; padding-top: clamp(5rem, 10vw, 8.5rem); background: radial-gradient(55% 50% at 50% 100%, color-mix(in srgb, var(--gold) 20%, transparent), transparent); scroll-margin-top: 0; }
+  .words { width: min(46rem, 100% - 2.5rem); margin-inline: auto; text-align: center; display: grid; gap: 1.5rem; justify-items: center; }
+  .words > p { max-width: 36rem; }
+  .lead { font: 300 clamp(1.35rem, 2.4vw, 1.8rem)/1.35 'Texturina Variable', serif; color: var(--hi); }
+  .sign { display: grid; gap: .2rem; margin-top: .6rem; } .sign strong { font: 300 1.5rem/1.2 'Texturina Variable', serif; color: var(--gold); } .sign span { color: var(--dim); font-size: .92rem; }
+  .line { display: flex; justify-content: center; margin-top: clamp(3rem, 6vw, 5rem); padding-inline: 1rem; }
+  .line img { width: clamp(64px, 11.5vw, 178px); height: auto; margin: 0 -.6vw -4%; flex: 0 1 auto; min-width: 0; }
+  @media (max-width: 640px) { .line { padding: 0; margin-inline: -3rem; } }
+</style>

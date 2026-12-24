@@ -1,0 +1,9 @@
+---
+interface Props { value?: number; max: number; label: string; auto?: boolean }
+const { value = 1, max, label, auto = false } = Astro.props;
+---
+<div class="step" data-step data-auto={auto ? '' : undefined}>
+  <button type="button" data-by="-1" aria-label={`One less ${label}`}>−</button>
+  <input class="num" type="number" name="qty" value={value} min="1" max={Math.max(1, max)} inputmode="numeric" aria-label={`Quantity of ${label}`} />
+  <button type="button" data-by="1" aria-label={`One more ${label}`}>+</button>
+</div>

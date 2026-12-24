@@ -1,0 +1,56 @@
+---
+import Admin from '../../layouts/Admin.astro';
+import { db, setSetting } from '../../lib/db';
+import { inr, products, shippingFee } from '../../lib/shop';
+let error = '';
+if (Astro.request.method === 'POST') {
+  const f = await Astro.request.formData(), t = (k: string, n = 80) => String(f.get(k) ?? '').trim().slice(0, n);
+  const money = (k: string) => (/^\d{1,7}(\.\d{1,2})?$/.test(t(k)) ? Math.round(Number(t(k)) * 100) : NaN);
+  if (f.has('shipping')) {
+    const s = money('shipping');
+    if (Number.isNaN(s)) error = 'Enter the shipping fee in rupees, for example 79.';
+    else { setSetting('shipping', String(s)); return Astro.redirect('/admin/products?saved', 303); }
+  } else {
+    const price = money('price'), stock = /^\d{1,6}$/.test(t('stock')) ? Number(t('stock')) : NaN;
+    const text = { name: t('name'), family: t('family'), tagline: t('tagline', 120), story: t('story', 600), top: t('top'), heart: t('heart'), base: t('base') };
+    if (Number.isNaN(price) || price < 100) error = 'Enter a price in rupees, for example 1499.';
+    else if (Number.isNaN(stock)) error = 'Stock must be a whole number, 0 or more.';
+    else if (Object.values(text).some((x) => !x)) error = 'Every text field needs something in it.';
+    else {
+      db.prepare('UPDATE products SET name=@name,family=@family,tagline=@tagline,story=@story,top=@top,heart=@heart,base=@base,price=@price,stock=@stock,visible=@visible WHERE slug=@slug')
+        .run({ ...text, price, stock, visible: f.has('visible') ? 1 : 0, slug: t('slug') });
+      return Astro.redirect(`/admin/products?saved#${encodeURIComponent(t('slug'))}`, 303);
+    }
+  }
+  Astro.response.status = 400;
+}
+const F = [['name', 'Name'], ['family', 'Scent family'], ['tagline', 'Tagline'], ['top', 'Top notes'], ['heart', 'Heart notes'], ['base', 'Base notes']] as const;
+---
+<Admin title="Products">
+  <h1>Products</h1>
+  {error && <p class="note bad" role="alert">Not saved. {error}</p>}
+  <form method="post" class="ship"><div class="field"><label for="shipping">Shipping fee per order (₹, 0 for free)</label><input id="shipping" name="shipping" inputmode="decimal" value={shippingFee() / 100} /></div><button class="btn">Save shipping</button></form>
+  {products(true).map((p) => (
+    <details id={p.slug}>
+      <summary><img src={`/bottles/${p.slug}-sm.webp`} alt="" width="380" height="700" /><strong>{p.name}</strong><span class="num">{inr(p.price)}</span><span class={p.stock <= 5 ? 'low num' : 'num'}>{p.stock} in stock</span><span class="dim">{p.visible ? 'On sale' : 'Hidden'}</span></summary>
+      <form method="post" class="form">
+        <input type="hidden" name="slug" value={p.slug} />
+        <div class="cols">
+          <div class="field"><label for={`${p.slug}-price`}>Price (₹)</label><input id={`${p.slug}-price`} name="price" inputmode="decimal" required value={p.price / 100} /></div>
+          <div class="field"><label for={`${p.slug}-stock`}>Bottles in stock</label><input id={`${p.slug}-stock`} name="stock" type="number" min="0" required value={p.stock} /></div>
+          <label class="ck"><input type="checkbox" name="visible" checked={!!p.visible} /> Show in the shop</label>
+          {F.map(([k, l]) => <div class="field"><label for={`${p.slug}-${k}`}>{l}</label><input id={`${p.slug}-${k}`} name={k} required value={p[k]} /></div>)}
+        </div>
+        <div class="field"><label for={`${p.slug}-story`}>Description</label><textarea id={`${p.slug}-story`} name="story" rows="3" maxlength="600" required>{p.story}</textarea></div>
+        <button class="btn solid" style="justify-self:start">Save {p.name}</button>
+      </form>
+    </details>
+  ))}
+</Admin>
+<script>const d = location.hash && document.getElementById(location.hash.slice(1)); if (d instanceof HTMLDetailsElement) d.open = true;</script>
+<style>
+  h1 { font-size: 2.6rem; margin-bottom: 1.8rem; } .note { margin-bottom: 1.5rem; } .ship { display: flex; gap: 1rem; align-items: end; flex-wrap: wrap; margin-bottom: 2.5rem; }
+  details { border-top: 1px solid var(--line); } summary { display: grid; grid-template-columns: 34px 1.5fr 1fr 1fr 5rem; gap: 1.3rem; align-items: center; padding: .9rem 0; cursor: pointer; } summary:hover strong { color: var(--gold); } summary img { width: 34px; height: auto; } summary strong { font: 300 1.3rem 'Texturina Variable', serif; } .low { color: #ff9d8c; }
+  details form { padding: 1rem 0 2.5rem; } .cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.1rem; } .ck { display: flex; gap: .7rem; align-items: center; align-self: end; min-height: 48px; } .ck input { width: 20px; height: 20px; accent-color: var(--gold); }
+  @media (max-width: 760px) { .cols { grid-template-columns: 1fr; } summary { grid-template-columns: 34px 1fr auto; } summary > :nth-child(4) { grid-column: 2; } summary > :nth-child(5) { display: none; } }
+</style>

@@ -1,0 +1,52 @@
+---
+import Admin from '../../layouts/Admin.astro';
+import Logo from '../../components/Logo.astro';
+import { getSetting, setSetting } from '../../lib/db';
+import { THEMES, themeOf, themeVars } from '../../lib/themes';
+if (Astro.request.method === 'POST') {
+  const f = await Astro.request.formData(), t = themeOf(String(f.get('theme')));
+  if (!t) return new Response('Unknown theme', { status: 400 });
+  setSetting('theme', t.id);
+  for (const x of THEMES) { const a = f.get(`announcement:${x.id}`); if (typeof a === 'string') setSetting(`announcement:${x.id}`, a.trim().slice(0, 140)); }
+  return Astro.redirect('/admin?saved', 303);
+}
+const active = themeOf(getSetting('theme')) ?? THEMES[0];
+---
+<Admin title="Theme">
+  <h1>Theme</h1>
+  <p class="dim lead">Pick what every visitor sees. Preview shows it to you only; nothing changes for customers until you apply it.</p>
+  <form method="post">
+    <div class="grid">
+      {THEMES.map((t) => (
+        <div class="card" style={themeVars(t)}>
+          <label>
+            <input type="radio" name="theme" value={t.id} checked={t.id === active.id} />
+            <span class="view">
+              {t.garnish.map((g) => <img class="g" src={`/elements/${g.img}.webp`} alt="" style={g.css} />)}
+              <Logo part="word" class="lw" />
+              <img class="bt" src="/bottles/sakura-sm.webp" alt="" />
+              <span class="sw"><i style="background:var(--gold)"></i><i style="background:var(--hi)"></i><i style="background:var(--accent)"></i></span>
+            </span>
+            <span class="nm"><strong>{t.name}</strong>{t.id === active.id && <em>Live now</em>}</span>
+            <span class="bl">{t.blurb}</span>
+          </label>
+          <div class="field"><label for={`a-${t.id}`}>Announcement line</label><input id={`a-${t.id}`} name={`announcement:${t.id}`} maxlength="140" value={getSetting(`announcement:${t.id}`, t.announcement)} placeholder="None" /></div>
+          <a class="gold" href={`/?preview=${t.id}`}>Preview {t.name}</a>
+        </div>
+      ))}
+    </div>
+    <div class="save"><button class="btn solid">Apply theme</button></div>
+  </form>
+</Admin>
+<style>
+  h1 { font-size: 2.6rem; } .lead { margin: .7rem 0 2.4rem; max-width: 38rem; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 2.4rem 1.8rem; }
+  .card { display: grid; gap: .8rem; align-content: start; } .card > label { cursor: pointer; display: grid; gap: .5rem; }
+  .card input[type='radio'] { position: absolute; opacity: 0; }
+  .view { position: relative; height: 210px; overflow: hidden; border-radius: 4px; background: radial-gradient(60% 70% at 62% 70%, color-mix(in srgb, var(--accent) 34%, var(--bg)), var(--bg)); outline: 1px solid var(--line); outline-offset: 0; }
+  .card input:checked + .view { outline: 2px solid var(--gold); outline-offset: 4px; } .card input:focus-visible + .view { outline: 3px solid #fff; outline-offset: 4px; }
+  .view .g { position: absolute; zoom: .62; } .view .bt { position: absolute; left: 50%; translate: -50%; top: 34px; width: 104px; height: auto; } .view :global(.lw) { position: absolute; left: 14px; top: 14px; height: 22px; color: var(--gold); }
+  .sw { position: absolute; left: 14px; bottom: 14px; display: flex; gap: 5px; } .sw i { width: 16px; height: 16px; border-radius: 50%; }
+  .nm { display: flex; justify-content: space-between; align-items: baseline; } .nm strong { font: 300 1.45rem 'Texturina Variable', serif; } .nm em { font-style: normal; color: var(--hi); font-size: .88rem; } .bl { color: var(--dim); font-size: .92rem; }
+  .save { position: sticky; bottom: 0; padding: 1.2rem 0; margin-top: 2.5rem; background: linear-gradient(transparent, var(--bg) 35%); }
+</style>

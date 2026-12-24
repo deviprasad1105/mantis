@@ -1,0 +1,97 @@
+---
+import '../styles/global.css';
+import Logo from '../components/Logo.astro';
+import Bag from '../components/Bag.astro';
+import { themeVars } from '../lib/themes';
+import { priced, products } from '../lib/shop';
+interface Props { title: string; description?: string; bare?: boolean; home?: boolean; image?: string }
+const { title, description = 'Eight extraits de parfum in black and gold. 50 ml, made in India.', bare = false, home = false, image } = Astro.props;
+const { theme, user, announcement, previewing, cart } = Astro.locals;
+const count = priced(cart).count;
+const path = Astro.url.pathname;
+---
+<!doctype html>
+<html lang="en-IN" style={themeVars(theme)} data-theme={theme.id}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="theme-color" content={theme.c.bg} />
+    <meta property="og:title" content={title} /><meta property="og:description" content={description} />
+    {image && <meta property="og:image" content={new URL(image, Astro.site ?? Astro.url)} />}
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <slot name="head" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    {previewing && <p class="previewbar">Previewing {theme.name}. Customers still see the current theme. <a href="/admin">Back to themes</a></p>}
+    <header class="site">
+      {announcement && <p class="announce">{announcement}</p>}
+      <div class="bar">
+        <a class="brand" href="/" aria-label="Mantis Parfum, home"><Logo part="mark" class="m" /><Logo part="word" class="w" /></a>
+        <nav aria-label="Main">
+          <a href="/fragrances" aria-current={path.startsWith('/fragrance') ? 'page' : undefined}>Fragrances</a>
+          <a href="/#bottle" class="hide-s">The bottle</a>
+          <a href="/#about" class="hide-s">About</a>
+          {user?.role === 'admin' && <a href="/admin" aria-current={path.startsWith('/admin') ? 'page' : undefined}>Admin</a>}
+          <a href={user ? '/account' : '/login'} aria-current={path === '/account' ? 'page' : undefined}>{user ? 'My orders' : 'Sign in'}</a>
+          <a href="/bag" data-open-bag>Bag <span class="num" data-count>{count}</span></a>
+        </nav>
+      </div>
+    </header>
+    {!bare && !home && theme.garnish.length > 0 && (
+      <div class="garnish" aria-hidden="true">{theme.garnish.map((g) => <img src={`/elements/${g.img}.webp`} alt="" style={g.css} />)}</div>
+    )}
+    <main id="main"><slot /></main>
+    <footer class="site">
+      <div class="cols">
+        <div class="house"><a href="/" aria-label="Mantis Parfum, home"><Logo class="fl" /></a><p>Extrait de parfum in black and gold. 50 ml, made in India.</p></div>
+        <nav aria-label="All fragrances" class="scents"><h2>Fragrances</h2><ul>{products().map((p) => <li><a href={`/fragrance/${p.slug}`}>{p.name}</a></li>)}</ul></nav>
+        <nav aria-label="Your account"><h2>Your account</h2><ul><li><a href="/account">Purchase history</a></li><li><a href="/bag">Your bag</a></li>{!user && <li><a href="/login">Sign in</a></li>}</ul></nav>
+        <nav aria-label="About Mantis"><h2>Mantis</h2><ul><li><a href="/#about">About us</a></li><li><a href="/#bottle">The bottle</a></li></ul></nav>
+      </div>
+      <p class="end"><span>© {new Date().getFullYear()} Mantis Parfum</span><span>Owned by Vishal Singh</span></p>
+    </footer>
+    <dialog id="bag" aria-label="Your bag"><div class="head"><h2>Your bag</h2><button class="link" data-close-bag>Close</button></div><div data-bag><Bag /></div></dialog>
+    <p class="sr" role="status" data-live></p>
+    {!bare && <canvas id="ambient" data-kind={theme.particle} aria-hidden="true"></canvas>}
+    <script>
+      import '../scripts/shop';
+      import '../scripts/ambient';
+    </script>
+  </body>
+</html>
+<style>
+  header.site { position: absolute; inset: 0 0 auto; z-index: 20; }
+  .previewbar { position: fixed; inset: auto 0 0; margin: 0; z-index: 50; background: var(--hi); color: #14100a; text-align: center; padding: .5rem 1rem; font-size: .88rem; font-weight: 500; }
+  .announce { text-align: center; font-size: .84rem; padding: .5rem 1rem; color: var(--hi); border-bottom: 1px solid color-mix(in srgb, var(--gold) 30%, transparent); background: color-mix(in srgb, var(--bg) 60%, transparent); }
+  .bar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1.1rem clamp(1.1rem, 3.2vw, 3rem); }
+  .brand { display: flex; align-items: center; gap: .7rem; color: var(--gold); text-decoration: none; }
+  .brand :global(.m) { height: 34px; } .brand :global(.w) { height: 34px; }
+  .bar nav { display: flex; gap: clamp(1rem, 2.4vw, 2.2rem); font-size: .92rem; font-weight: 500; position: relative; z-index: 2; }
+  .bar nav a { text-decoration: none; padding: .6rem 0; text-shadow: 0 0 14px var(--bg), 0 0 4px var(--bg); white-space: nowrap; }
+  .bar nav a:hover, .bar nav a[aria-current] { color: var(--gold); }
+  .bar nav a[aria-current] { text-decoration: underline; }
+  .garnish { position: absolute; inset: 0; top: 84px; height: 380px; overflow: hidden; pointer-events: none; z-index: 6; }
+  .garnish img { position: absolute; filter: drop-shadow(0 14px 18px rgb(0 0 0 / .5)); }
+  footer.site { position: relative; background: var(--up); border-top: 1px solid color-mix(in srgb, var(--gold) 55%, transparent); padding: clamp(3.5rem, 5vw, 5rem) clamp(1.25rem, 5vw, 5.5rem) 1.6rem; font-size: .95rem; }
+  .cols { display: grid; grid-template-columns: 1.5fr 1.5fr 1fr .8fr; gap: 3rem clamp(2rem, 5vw, 6rem); max-width: 1500px; margin-inline: auto; }
+  .house { display: grid; gap: 1.4rem; justify-items: start; align-content: start; } .house p { max-width: 17rem; color: var(--dim); }
+  .house a { color: var(--gold); } .house :global(.fl) { height: 104px; display: block; }
+  footer h2 { font-size: 1.3rem; color: var(--hi); margin-bottom: 1.1rem; }
+  footer ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .55rem; } .scents ul { grid-template-columns: 1fr 1fr; column-gap: 1.5rem; }
+  footer li a { text-decoration: none; display: inline-block; padding: .2rem 0; } footer li a:hover { color: var(--gold); text-decoration: underline; }
+  .end { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .4rem 2rem; max-width: 1500px; margin: clamp(2.5rem, 4vw, 4rem) auto 0; padding-top: 1.4rem; border-top: 1px solid var(--line); color: var(--dim); font-size: .88rem; }
+  @media (max-width: 1000px) { .cols { grid-template-columns: 1fr 1fr; } .house, .scents { grid-column: 1 / -1; } }
+  #ambient { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 8; }
+  dialog { margin: 0 0 0 auto; height: 100dvh; max-height: none; width: min(460px, 100%); max-width: none; border: 0; border-left: 1px solid var(--line); background: var(--bg); color: var(--ink); padding: 1.6rem; overflow-y: auto; overscroll-behavior: contain; }
+  dialog[open] { animation: slide .35s cubic-bezier(.2, .8, .2, 1); }
+  dialog::backdrop { background: rgb(0 0 0 / .65); }
+  dialog .head { display: flex; justify-content: space-between; align-items: center; margin-bottom: .6rem; }
+  @keyframes slide { from { transform: translateX(60px); opacity: 0; } }
+  @media (max-width: 640px) {
+    .hide-s { display: none; } .brand :global(.w) { display: none; } .bar nav { gap: 1.05rem; font-size: .88rem; }
+    .garnish { scale: .55; transform-origin: 100% 0; }
+  }
+</style>

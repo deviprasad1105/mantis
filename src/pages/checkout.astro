@@ -1,0 +1,66 @@
+---
+import Base from '../layouts/Base.astro';
+import { randomUUID } from 'node:crypto';
+import { inr, placeOrder, priced, writeCart } from '../lib/shop';
+const { user, cart } = Astro.locals;
+if (!user) return Astro.redirect('/login?next=/checkout');
+const STATES = ['Andhra Pradesh','Arunachal Pradesh','Assam','Bihar','Chhattisgarh','Goa','Gujarat','Haryana','Himachal Pradesh','Jharkhand','Karnataka','Kerala','Madhya Pradesh','Maharashtra','Manipur','Meghalaya','Mizoram','Nagaland','Odisha','Punjab','Rajasthan','Sikkim','Tamil Nadu','Telangana','Tripura','Uttar Pradesh','Uttarakhand','West Bengal','Andaman and Nicobar Islands','Chandigarh','Dadra and Nagar Haveli and Daman and Diu','Delhi','Jammu and Kashmir','Ladakh','Lakshadweep','Puducherry'];
+let v = { name: user.name, phone: '', address: '', city: '', state: '', pincode: '' }, nonce: string = randomUUID(), error = '';
+if (Astro.request.method === 'POST') {
+  const f = await Astro.request.formData(), g = (k: string, n: number) => String(f.get(k) ?? '').trim().slice(0, n);
+  v = { name: g('name', 80), phone: g('phone', 20).replace(/[\s-]/g, ''), address: g('address', 300), city: g('city', 80), state: g('state', 60), pincode: g('pincode', 10).replace(/\s/g, '') };
+  const sent = g('nonce', 60);
+  if (!v.name || !v.address || !v.city) error = 'Fill in your name, address and city.';
+  else if (!/^(\+?91|0)?[6-9]\d{9}$/.test(v.phone)) error = 'Enter a 10-digit Indian mobile number.';
+  else if (!/^[1-9]\d{5}$/.test(v.pincode)) error = 'Enter a 6-digit PIN code.';
+  else if (!STATES.includes(v.state)) error = 'Choose your state.';
+  else if (!/^[0-9a-f-]{36}$/.test(sent)) error = 'This page expired. Please place the order again.';
+  else {
+    try {
+      const no = placeOrder(user.id, sent, cart, v, Number(f.get('total')));
+      writeCart(Astro.cookies, {});
+      return Astro.redirect(`/order/${no}?new`, 303);
+    } catch (e) { error = (e as Error).message; }
+  }
+  Astro.response.status = 400;
+}
+const bag = priced(cart);
+if (!bag.count && !error) return Astro.redirect('/bag');
+---
+<Base title="Checkout | Mantis Parfum" bare>
+  <div class="wrap page co">
+    <div>
+      <h1>Checkout</h1>
+      {error && <p class="note bad" role="alert">{error}</p>}
+      <form method="post" class="form" id="co">
+        <input type="hidden" name="nonce" value={nonce} /><input type="hidden" name="total" value={bag.total} />
+        <div class="field"><label for="n">Full name</label><input id="n" name="name" autocomplete="name" required value={v.name} /></div>
+        <div class="field"><label for="ph">Mobile number</label><input id="ph" name="phone" type="tel" autocomplete="tel" required value={v.phone} /><small>The courier will call this number.</small></div>
+        <div class="field"><label for="ad">Address</label><textarea id="ad" name="address" rows="3" autocomplete="street-address" required>{v.address}</textarea></div>
+        <div class="two">
+          <div class="field"><label for="ci">City</label><input id="ci" name="city" autocomplete="address-level2" required value={v.city} /></div>
+          <div class="field"><label for="pi">PIN code</label><input id="pi" name="pincode" inputmode="numeric" autocomplete="postal-code" required value={v.pincode} /></div>
+        </div>
+        <div class="field"><label for="st">State</label><select id="st" name="state" autocomplete="address-level1" required><option value="">Choose a state</option>{STATES.map((s) => <option selected={s === v.state}>{s}</option>)}</select></div>
+        <p class="note"><strong>Cash on delivery.</strong> Pay the courier when your order arrives.</p>
+        <button class="btn solid wide" disabled={!bag.count}>Place order, {inr(bag.total)}</button>
+      </form>
+    </div>
+    <aside>
+      <h2>Your order</h2>
+      <ul>{bag.lines.map(({ p, qty, sum }) => <li><img src={`/bottles/${p.slug}-sm.webp`} alt="" width="380" height="700" /><span>{p.name}<br /><span class="dim">{qty} × {inr(p.price)}</span></span><span class="num">{inr(sum)}</span></li>)}</ul>
+      <p><span>Shipping</span><span>{bag.shipping ? inr(bag.shipping) : 'Free'}</span></p><p class="t num"><span>Total</span><span>{inr(bag.total)}</span></p>
+      <a href="/bag" class="gold">Change your bag</a>
+    </aside>
+  </div>
+</Base>
+<style>
+  .co { display: grid; grid-template-columns: 1.4fr 1fr; gap: clamp(2rem, 7vw, 6rem); align-items: start; } h1 { margin-bottom: 1.6rem; font-size: 2.8rem; } h2 { font-size: 1.6rem; } .note.bad { margin-bottom: 1.2rem; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+  aside { border: 1px solid var(--line); background: var(--up); padding: 1.8rem; border-radius: 3px; position: sticky; top: 1.5rem; }
+  ul { list-style: none; padding: 0; margin: 1rem 0; } li { display: grid; grid-template-columns: 44px 1fr auto; gap: 1rem; align-items: center; padding: .8rem 0; border-bottom: 1px solid var(--line); } li img { width: 44px; height: auto; }
+  aside p { display: flex; justify-content: space-between; padding: .25rem 0; } .t { font-weight: 600; font-size: 1.2rem; color: var(--hi); margin-bottom: 1rem; }
+  @media (max-width: 860px) { .co { grid-template-columns: 1fr; } aside { position: static; order: -1; } }
+</style>
+<script>document.querySelector('#co')?.addEventListener('submit', (e) => { const b = (e.target as HTMLElement).querySelector('button')!; setTimeout(() => (b.disabled = true)); });
+addEventListener('pageshow', (e) => { if (e.persisted) location.reload(); });</script>

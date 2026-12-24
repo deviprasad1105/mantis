@@ -1,0 +1,45 @@
+---
+import Base from '../layouts/Base.astro';
+import Hero from '../components/Hero.astro';
+import Shelf from '../components/Shelf.astro';
+import About from '../components/About.astro';
+import Logo from '../components/Logo.astro';
+import { products } from '../lib/shop';
+const all = products();
+// Open on the season's lead fragrance; the rest keep their order.
+const first = Math.max(0, all.findIndex((p) => p.slug === Astro.locals.theme.lead));
+const items = [...all.slice(first), ...all.slice(0, first)];
+---
+<Base title="Mantis Parfum: eight extraits in black and gold" home>
+  {items.length > 0 && <Hero items={items} />}
+  <section class="wrap all" id="fragrances">
+    <header><h2>All eight, side by side</h2><p class="dim">Same bottle, same strength. The colour in the glass tells you which is which.</p></header>
+    <Shelf items={all} />
+  </section>
+  <section class="bottle-story" id="bottle">
+    <div class="pic"><img src="/bottles/nightfall.webp" alt="The horned black cap and gold-foil label of a Mantis bottle" width="760" height="1400" loading="lazy" /></div>
+    <div class="txt">
+      <Logo part="mark" class="big" />
+      <h2>The cap is the mantis</h2>
+      <p>Two raised horns and a round black eye between them. It is the first thing you touch, and the reason you can find it on a crowded shelf in the dark.</p>
+      <dl>
+        <div><dt>Extrait de parfum</dt><dd>The strongest concentration perfume is sold in.</dd></div>
+        <div><dt>50 ml, 1.69 fl oz</dt><dd>One size, in clear glass.</dd></div>
+        <div><dt>Made in India</dt><dd>Says so on every label, in gold.</dd></div>
+      </dl>
+      <a class="btn" href="/fragrances">Choose your fragrance</a>
+    </div>
+  </section>
+  <About items={all} />
+</Base>
+<style>
+  .all { padding-block: clamp(5rem, 11vw, 9rem); }
+  .all header { max-width: 34rem; margin-bottom: 4rem; display: grid; gap: .9rem; }
+  .bottle-story { display: grid; grid-template-columns: 1.1fr 1fr; background: var(--up); border-top: 1px solid var(--line); min-height: 44rem; overflow: hidden; }
+  .pic { position: relative; overflow: hidden; background: radial-gradient(60% 55% at 52% 40%, color-mix(in srgb, var(--gold) 26%, transparent), transparent); }
+  .pic img { position: absolute; width: min(120%, 820px); max-width: none; height: auto; left: 50%; top: 4rem; translate: -50%; }
+  .txt { align-self: center; padding: 5rem clamp(1.25rem, 6vw, 7rem) 5rem clamp(1.25rem, 4vw, 4rem); display: grid; gap: 1.5rem; justify-items: start; max-width: 40rem; }
+  .txt :global(.big) { height: 84px; color: var(--gold); }
+  dl { margin: 0; width: 100%; } dl div { padding: 1rem 0; border-top: 1px solid var(--line); } dt { color: var(--hi); font-weight: 500; } dd { margin: 0; color: var(--dim); }
+  @media (max-width: 860px) { .bottle-story { grid-template-columns: 1fr; } .pic { height: 26rem; } .pic img { width: 480px; top: 2.5rem; } }
+</style>

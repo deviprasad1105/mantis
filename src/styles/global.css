@@ -1,0 +1,56 @@
+@import '@fontsource-variable/montserrat';
+@import '@fontsource-variable/texturina';
+
+@view-transition { navigation: auto; }
+*, *::before, *::after { box-sizing: border-box; }
+html { background: var(--bg); color: var(--ink); color-scheme: dark; scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+body { margin: 0; font: 400 1rem/1.65 'Montserrat Variable', system-ui, sans-serif; min-height: 100svh; display: flex; flex-direction: column; overflow-x: clip; }
+main { flex: 1; }
+h1, h2, h3 { font-family: 'Texturina Variable', Georgia, serif; font-weight: 300; line-height: 1.08; margin: 0; text-wrap: balance; letter-spacing: -.01em; }
+h1 { font-size: clamp(2.4rem, 5.2vw, 4.25rem); }
+h2 { font-size: clamp(1.9rem, 3.6vw, 3rem); }
+h3 { font-size: 1.35rem; }
+p { margin: 0; text-wrap: pretty; }
+a { color: inherit; text-underline-offset: .3em; text-decoration-thickness: 1px; }
+img { display: block; max-width: 100%; }
+button, input, select, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--hi); outline-offset: 3px; }
+::selection { background: var(--gold); color: var(--bg); }
+.wrap { width: min(1240px, 100% - 2.5rem); margin-inline: auto; }
+.page { padding-block: clamp(6.5rem, 12vh, 9rem) 6rem; }
+.dim { color: var(--dim); }
+.gold { color: var(--gold); }
+.num { font-variant-numeric: tabular-nums lining-nums; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.skip { position: fixed; left: 1rem; top: -4rem; background: var(--gold); color: var(--bg); padding: .7rem 1rem; z-index: 99; }
+.skip:focus { top: 1rem; }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: .6rem; min-height: 48px; padding: .75rem 1.6rem; border: 1px solid var(--gold); border-radius: 3px; background: transparent; color: var(--hi); font-weight: 500; font-size: .92rem; text-decoration: none; cursor: pointer; transition: background .25s, color .25s, border-color .25s; white-space: nowrap; }
+.btn:hover { background: color-mix(in srgb, var(--gold) 16%, transparent); }
+.btn.solid { background: linear-gradient(100deg, var(--gold), var(--hi) 55%, var(--gold)); background-size: 200% 100%; color: #14100a; border-color: transparent; font-weight: 600; transition: background-position .6s; }
+.btn.solid:hover { background-position: 100% 0; }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+.btn.wide { width: 100%; }
+.link { background: none; border: 0; padding: .4rem 0; color: var(--gold); text-decoration: underline; cursor: pointer; }
+.link:hover { color: var(--hi); }
+
+.field { display: grid; gap: .4rem; }
+.field label, .field > span { font-size: .88rem; color: var(--dim); }
+.field input, .field textarea, .field select, select.plain { width: 100%; min-height: 48px; padding: .65rem .85rem; background: var(--up); border: 1px solid color-mix(in srgb, var(--dim) 55%, var(--bg)); border-radius: 3px; }
+.field input:focus, .field textarea:focus, .field select:focus { border-color: var(--gold); outline: 1px solid var(--gold); outline-offset: 0; }
+.field small { color: var(--dim); font-size: .82rem; }
+.form { display: grid; gap: 1.15rem; }
+.note { padding: .85rem 1.1rem; border: 1px solid var(--line); background: var(--up); border-radius: 3px; }
+.note.bad { border-color: #c9564a; color: #ffc9c1; }
+
+.step { display: inline-flex; align-items: center; border: 1px solid color-mix(in srgb, var(--dim) 55%, transparent); border-radius: 3px; height: 48px; }
+.step button { width: 42px; height: 100%; border: 0; background: none; cursor: pointer; font-size: 1.2rem; color: var(--hi); }
+.step button:hover { background: color-mix(in srgb, var(--gold) 15%, transparent); }
+.step button:disabled { opacity: .35; cursor: default; }
+.step input { width: 2.4rem; height: 100%; border: 0; background: none; text-align: center; font-weight: 500; appearance: textfield; -moz-appearance: textfield; }
+.step input::-webkit-inner-spin-button { appearance: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+  @view-transition { navigation: none; }
+}

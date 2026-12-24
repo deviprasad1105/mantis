@@ -1,0 +1,49 @@
+---
+import { inr, MAX_QTY, priced } from '../lib/shop';
+import Stepper from './Stepper.astro';
+const bag = priced(Astro.locals.cart);
+---
+<div class="bag" data-count={bag.count}>
+  {bag.lines.length === 0 ? (
+    <div class="empty"><p>Your bag is empty.</p><a class="btn" href="/fragrances">See all eight fragrances</a></div>
+  ) : (
+    <ul>
+      {bag.lines.map(({ p, qty, sum }) => (
+        <li>
+          <a href={`/fragrance/${p.slug}`} tabindex="-1" aria-hidden="true"><img src={`/bottles/${p.slug}-sm.webp`} alt="" width="380" height="700" /></a>
+          <div>
+            <a class="name" href={`/fragrance/${p.slug}`}>{p.name}</a>
+            <span class="dim">50 ml, {inr(p.price)}</span>
+            <form method="post" action="/api/cart" data-cart>
+              <input type="hidden" name="slug" value={p.slug} /><input type="hidden" name="mode" value="set" />
+              <Stepper value={qty} max={Math.min(p.stock, MAX_QTY)} label={p.name} auto />
+              <noscript><button class="link">Update</button></noscript>
+              <button class="link" name="remove" value="1" aria-label={`Remove ${p.name}`}>Remove</button>
+            </form>
+          </div>
+          <strong class="num">{inr(sum)}</strong>
+        </li>
+      ))}
+    </ul>
+    <dl class="num">
+      <div><dt>Subtotal</dt><dd>{inr(bag.subtotal)}</dd></div>
+      <div><dt>Shipping</dt><dd>{bag.shipping ? inr(bag.shipping) : 'Free'}</dd></div>
+      <div class="total"><dt>Total</dt><dd>{inr(bag.total)}</dd></div>
+    </dl>
+    <a class="btn solid wide" href="/checkout">Check out</a>
+  )}
+</div>
+<style is:global>
+  .bag ul { list-style: none; margin: 0 0 1.5rem; padding: 0; }
+  .bag li { display: grid; grid-template-columns: 62px 1fr auto; gap: 1.1rem; padding: 1.2rem 0; border-bottom: 1px solid var(--line); align-items: start; }
+  .bag li img { width: 62px; height: auto; }
+  .bag li > div { display: grid; gap: .25rem; justify-items: start; font-size: .9rem; }
+  .bag .name { font: 300 1.3rem/1.2 'Texturina Variable', serif; text-decoration: none; }
+  .bag form { display: flex; align-items: center; gap: 1rem; margin-top: .5rem; flex-wrap: wrap; }
+  .bag .step { height: 40px; } .bag .step button { width: 38px; }
+  .bag dl { margin: 0 0 1.4rem; display: grid; gap: .45rem; }
+  .bag dl div { display: flex; justify-content: space-between; } .bag dd { margin: 0; }
+  .bag .total { font-size: 1.2rem; font-weight: 600; color: var(--hi); padding-top: .6rem; }
+  .bag .empty { display: grid; gap: 1.4rem; justify-items: start; padding: 2rem 0; }
+  .bag.busy { opacity: .55; pointer-events: none; }
+</style>
