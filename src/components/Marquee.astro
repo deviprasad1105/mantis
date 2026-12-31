@@ -1,0 +1,17 @@
+---
+const words = ['Not made to blend in', 'Made to be remembered', 'Extrait de parfum', 'Made in India'];
+const run = [...words, ...words];
+---
+<div class="marquee">
+  <p class="sr">{words.join('. ')}.</p>
+  <div class="track" aria-hidden="true">{[0, 1].map(() => <span>{run.map((w) => <><b>{w}</b><i></i></>)}</span>)}</div>
+</div>
+<style>
+  .marquee { position: relative; overflow: hidden; padding: 1.15rem 0; border-block: 1px solid color-mix(in srgb, var(--gold) 32%, transparent); background: var(--up); -webkit-mask: linear-gradient(90deg, transparent, #000 9% 91%, transparent); mask: linear-gradient(90deg, transparent, #000 9% 91%, transparent); }
+  .track { display: flex; width: max-content; animation: run 46s linear infinite; }
+  .marquee:hover .track { animation-play-state: paused; }
+  span { display: flex; align-items: center; flex: none; }
+  b { font: 300 clamp(1.05rem, 1.7vw, 1.4rem)/1.2 'Texturina Variable', serif; color: var(--hi); white-space: nowrap; }
+  i { width: 6px; height: 6px; rotate: 45deg; background: var(--gold); margin-inline: clamp(1.4rem, 2.6vw, 2.6rem); }
+  @keyframes run { to { transform: translateX(-50%); } }
+</style>

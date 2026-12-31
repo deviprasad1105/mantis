@@ -1,79 +1,40 @@
 ---
 import Base from '../../layouts/Base.astro';
-import Pieces from '../../components/Pieces.astro';
-import Stepper from '../../components/Stepper.astro';
-import { inr, MAX_QTY, product, products } from '../../lib/shop';
-import { scentOf } from '../../lib/scents';
+import NoteCards from '../../components/NoteCards.astro';
+import Opening from '../../components/Opening.astro';
+import Summon from '../../components/Summon.astro';
+import { WEAR } from '../../lib/notes';
+import { product, products, sizesOf } from '../../lib/shop';
 const p = product(Astro.params.slug!);
 if (!p) return Astro.rewrite('/404');
-const s = scentOf(p.slug), all = products();
+const all = products();
 const next = all[(all.findIndex((x) => x.slug === p.slug) + 1) % all.length];
-const ld = JSON.stringify({ '@context': 'https://schema.org', '@type': 'Product', name: `${p.name} Extrait de Parfum`, brand: { '@type': 'Brand', name: 'Mantis Parfum' }, description: p.story, image: new URL(`/photos/${p.slug}.webp`, Astro.site ?? Astro.url).href, offers: { '@type': 'Offer', price: (p.price / 100).toFixed(2), priceCurrency: 'INR', availability: `https://schema.org/${p.stock ? 'InStock' : 'OutOfStock'}` } }).replace(/</g, '\\u003c');
+const ld = JSON.stringify({ '@context': 'https://schema.org', '@type': 'Product', name: `${p.name} Extrait de Parfum`, brand: { '@type': 'Brand', name: 'Mantis Parfum' }, description: p.story, image: new URL(`/photos/${p.slug}.webp`, Astro.site ?? Astro.url).href, offers: sizesOf(p).map((s) => ({ '@type': 'Offer', name: `${s.ml} ml`, price: (s.price / 100).toFixed(2), priceCurrency: 'INR', availability: `https://schema.org/${s.stock ? 'InStock' : 'OutOfStock'}` })) }).replace(/</g, '\\u003c');
 ---
 <Base title={`${p.name} | Mantis Parfum`} description={p.story} image={`/photos/${p.slug}.webp`}>
   <script is:inline type="application/ld+json" slot="head" set:html={ld} />
-  <section class="pdp" style={`--glow:${s.glow};--juice:${s.juice}`}>
-    <canvas data-look={JSON.stringify({ mode: s.mode, juice: s.juice, deep: s.deep, glow: s.glow })} aria-hidden="true"></canvas>
-    <div class="stage">
-      <Pieces pieces={s.pieces} />
-      <img class="b" src={`/bottles/${p.slug}.webp`} alt={`${p.name}, 50 ml bottle with horned black cap and gold-foil label`} width="760" height="1400" style={`view-transition-name:b-${p.slug}`} />
-      <Pieces pieces={s.pieces} front />
-    </div>
-    <div class="info">
-      <p class="fam">{p.family}</p>
-      <h1>{p.name}</h1>
-      <p class="tag">{p.tagline}</p>
-      <p>{p.story}</p>
-      <p class="price num">{inr(p.price)} <span>50 ml extrait de parfum</span></p>
-      {p.stock > 0 ? (
-        <form method="post" action="/api/cart" data-cart="add">
-          <input type="hidden" name="slug" value={p.slug} />
-          <Stepper max={Math.min(p.stock, MAX_QTY)} label={p.name} />
-          <button class="btn">Add to bag</button>
-          <button class="btn solid" name="then" value="buy">Buy now</button>
-        </form>
-      ) : <p class="note">Sold out for now.</p>}
-      {p.stock > 0 && p.stock <= 5 && <p class="gold">{p.stock} left in stock.</p>}
-    </div>
-  </section>
+  <Summon items={[p]} here />
+  <Opening items={[p]} />
+  <NoteCards p={p} />
   <section class="wrap more">
-    <img src={`/photos/${p.slug}.webp`} alt={`${p.name} photographed in daylight`} width="1050" height="1400" loading="lazy" />
+    <img src={`/scenes/${p.slug}.webp`} alt={`${p.name} bottle in its own setting`} width="900" height="1125" loading="lazy" />
     <div>
       <h2>How it unfolds</h2>
       <dl>
         <div><dt>First, on the skin</dt><dd>{p.top}</dd></div>
         <div><dt>Then, at the heart</dt><dd>{p.heart}</dd></div>
         <div><dt>Last, and longest</dt><dd>{p.base}</dd></div>
+        {WEAR[p.slug] && <div><dt>How long it lasts</dt><dd>{WEAR[p.slug]}<small class="dim">Expected on skin, and 10+ hours on clothing. Your skin, the weather and how much you spray will change it.</small></dd></div>}
       </dl>
       <a class="nx" href={`/fragrance/${next.slug}`}><img src={`/bottles/${next.slug}-sm.webp`} alt="" width="380" height="700" loading="lazy" /><span><span class="dim">Next fragrance</span><strong>{next.name}</strong></span></a>
     </div>
   </section>
 </Base>
-<script>
-  import { backdrop } from '../../scripts/backdrop';
-  const sec = document.querySelector<HTMLElement>('.pdp')!, cv = sec.querySelector('canvas')!;
-  const bg = backdrop(cv, JSON.parse(cv.dataset.look!));
-  if (matchMedia('(hover: hover) and (prefers-reduced-motion: no-preference)').matches)
-    sec.addEventListener('pointermove', (e) => { const x = (e.clientX / innerWidth) * 2 - 1, y = (e.clientY / innerHeight) * 2 - 1; sec.style.setProperty('--px', x.toFixed(3)); sec.style.setProperty('--py', y.toFixed(3)); bg.look(x, -y); });
-</script>
 <style>
-  .pdp { --u: min(.98svh, .74vw); position: relative; isolation: isolate; min-height: 100svh; display: grid; grid-template-columns: 1.25fr 1fr; align-items: center; overflow: hidden; padding: 6rem clamp(1.25rem, 6vw, 6.5rem) 3rem 0; background: radial-gradient(circle at 35% 50%, var(--glow), transparent 60%), var(--bg); }
-  canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; translate: -14% 0; scale: 1.3; }
-  .pdp::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, transparent 45%, color-mix(in srgb, var(--bg) 78%, transparent) 78%), linear-gradient(transparent 80%, var(--bg)); }
-  .stage { position: relative; height: calc(82 * var(--u)); }
-  .stage :global(.piece) { transition: translate .25s ease-out; }
-  .b { position: absolute; left: 50%; top: 50%; translate: -50% -50%; height: calc(82 * var(--u)); width: auto; max-width: none; filter: drop-shadow(0 24px 30px rgb(0 0 0 / .6)); }
-  .info { display: grid; gap: 1.1rem; max-width: 31rem; }
-  .fam { color: var(--hi); font-weight: 500; } h1 { color: #fff6e0; margin-top: -.5rem; }
-  .tag { font: 300 1.4rem/1.35 'Texturina Variable', serif; color: var(--hi); }
-  .price { font: 300 2.4rem/1 'Texturina Variable', serif; margin-top: .6rem; } .price span { font: 400 .95rem 'Montserrat Variable', sans-serif; margin-left: .4rem; }
-  form { display: flex; flex-wrap: wrap; gap: .7rem; } form .btn { flex: 1; }
   .more { display: grid; grid-template-columns: 5fr 6fr; gap: clamp(2rem, 7vw, 7rem); padding-block: clamp(4rem, 9vw, 8rem); align-items: center; }
-  .more > img { width: 100%; height: auto; border-radius: 3px; }
+  .more > img { width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 3px; }
   dl { margin: 2rem 0 3rem; } dl div { padding: 1.3rem 0; border-top: 1px solid var(--line); } dt { color: var(--dim); font-size: .95rem; } dd { margin: 0; font: 300 1.7rem/1.25 'Texturina Variable', serif; color: var(--hi); }
+  dd small { display: block; font: 400 .92rem/1.5 'Montserrat Variable', sans-serif; margin-top: .4rem; }
   .nx { display: flex; align-items: center; gap: 1.3rem; text-decoration: none; } .nx img { width: 58px; height: auto; } .nx strong { display: block; font: 300 1.5rem 'Texturina Variable', serif; } .nx:hover strong { color: var(--gold); text-decoration: underline; }
-  @media (max-width: 860px) {
-    .pdp { --u: min(.62svh, 1.3vw); grid-template-columns: 1fr; padding: 6.5rem 1.25rem 3rem; gap: 2rem; } canvas { translate: 0; scale: 1; height: 75%; }
-    .pdp::after { background: linear-gradient(transparent 40%, var(--bg) 74%); } .more { grid-template-columns: 1fr; } form .btn { flex: 1 1 40%; } form :global(.step) { flex: 1 1 100%; justify-content: space-between; }
-  }
+  @media (max-width: 860px) { .more { grid-template-columns: 1fr; } }
 </style>

@@ -1,32 +1,69 @@
 ---
 import Admin from '../../layouts/Admin.astro';
 import { db } from '../../lib/db';
+import { isDate } from '../../lib/coupons';
 import { day, inr, itemsOf, setStatus, STATUSES, type Order, type Status } from '../../lib/shop';
+import { phoneDigits, waLink } from '../../lib/whatsapp';
+const q = Astro.url.searchParams, get = (k: string) => (q.get(k) ?? '').trim().slice(0, 80);
 if (Astro.request.method === 'POST') {
   const f = await Astro.request.formData(), s = String(f.get('status')) as Status;
   if (!STATUSES.includes(s) || !setStatus(Number(f.get('id')), s)) return new Response('That order cannot be changed.', { status: 400 });
-  return Astro.redirect('/admin/orders?saved', 303);
+  q.set('saved', ''); // stay on the same filtered list
+  return Astro.redirect(`/admin/orders?${q}`, 303);
 }
-const who = Number(Astro.url.searchParams.get('customer')) || 0;
-const orders = db.prepare('SELECT o.*, u.email FROM orders o JOIN users u ON u.id=o.user_id WHERE ?=0 OR u.id=? ORDER BY o.id DESC LIMIT 200').all(who, who) as (Order & { email: string })[];
+const F = { from: isDate(get('from')) ? get('from') : '', to: isDate(get('to')) ? get('to') : '', state: get('state'), place: get('place'), who: get('who'), status: get('status'), customer: Number(get('customer')) || 0 };
+const like = (s: string) => `%${s.replace(/[\\%_]/g, '\\$&')}%`;
+const where: string[] = ['1=1'], args: (string | number)[] = [];
+const add = (sql: string, ...v: (string | number)[]) => { where.push(sql); args.push(...v); };
+// Orders are stored in UTC; the shop's day is India's.
+if (F.from) add("date(o.created,'+330 minutes')>=?", F.from);
+if (F.to) add("date(o.created,'+330 minutes')<=?", F.to);
+if (F.state) add('o.state=?', F.state);
+if (F.place) add("(o.city LIKE ? ESCAPE '\\' OR o.pincode LIKE ? ESCAPE '\\')", like(F.place), like(F.place).slice(1));
+if (F.who) add("(o.name LIKE ? ESCAPE '\\' OR u.email LIKE ? ESCAPE '\\' OR o.phone LIKE ? ESCAPE '\\' OR o.number LIKE ? ESCAPE '\\')", ...Array(4).fill(like(F.who)));
+if (F.status) add('o.status=?', F.status);
+if (F.customer) add('u.id=?', F.customer);
+const sql = `FROM orders o JOIN users u ON u.id=o.user_id WHERE ${where.join(' AND ')}`, PER = 50;
+const sum = db.prepare(`SELECT count(*) n, count(DISTINCT CASE WHEN o.status<>'cancelled' THEN o.user_id END) people, coalesce(sum(CASE WHEN o.status<>'cancelled' THEN o.total END),0) total ${sql}`).get(...args) as { n: number; people: number; total: number };
+const pages = Math.max(1, Math.ceil(sum.n / PER)), page = Math.min(pages, Math.max(1, Math.trunc(Number(get('page'))) || 1));
+const orders = db.prepare(`SELECT o.*, u.email ${sql} ORDER BY o.id DESC LIMIT ${PER} OFFSET ${(page - 1) * PER}`).all(...args) as (Order & { email: string })[];
+const states = (db.prepare('SELECT DISTINCT state FROM orders ORDER BY state').all() as { state: string }[]).map((x) => x.state);
+if (F.state && !states.includes(F.state)) states.push(F.state);
+const filtered = Object.values(F).some(Boolean);
+const link = (n: number) => { const p = new URLSearchParams(q); p.delete('saved'); p.set('page', String(n)); return `/admin/orders?${p}`; };
+const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 ---
 <Admin title="Orders">
   <h1>Orders</h1>
-  {who > 0 && <p style="margin-bottom:1.5rem">Purchase history of {orders[0]?.email ?? 'this customer'}. <a class="gold" href="/admin/orders">Show all orders</a></p>}
-  {orders.length === 0 && <p class="dim">No orders yet. They appear here as soon as a customer checks out.</p>}
-  {orders.map((o) => (
+  <form method="get" class="filter" role="search">
+    <div class="field"><label for="f-from">From</label><input id="f-from" type="date" name="from" value={F.from} /></div>
+    <div class="field"><label for="f-to">To</label><input id="f-to" type="date" name="to" value={F.to} /></div>
+    <div class="field"><label for="f-state">State</label><select id="f-state" name="state"><option value="">All states</option>{states.map((s) => <option selected={s === F.state}>{s}</option>)}</select></div>
+    <div class="field"><label for="f-place">City or PIN code</label><input id="f-place" name="place" value={F.place} /></div>
+    <div class="field"><label for="f-who">Customer or order no.</label><input id="f-who" name="who" value={F.who} placeholder="Name, email, phone" /></div>
+    <div class="field"><label for="f-status">Status</label><select id="f-status" name="status"><option value="">Any status</option>{STATUSES.map((s) => <option value={s} selected={s === F.status}>{cap(s)}</option>)}</select></div>
+    {F.customer > 0 && <input type="hidden" name="customer" value={F.customer} />}
+    <div class="go"><button class="btn solid">Filter</button>{filtered && <a class="gold" href="/admin/orders">Clear</a>}</div>
+  </form>
+  {F.customer > 0 && <p class="hist">Purchase history of {orders[0]?.email ?? 'this customer'}.</p>}
+  {sum.n > 0 && <p class="sum"><strong class="num">{sum.n}</strong> {sum.n === 1 ? 'order' : 'orders'} from <strong class="num">{sum.people}</strong> {sum.people === 1 ? 'customer' : 'customers'}, <strong class="num">{inr(sum.total)}</strong> in sales <span class="dim">(cancelled orders not counted in sales)</span></p>}
+  {sum.n === 0 && <p class="dim">{filtered ? 'No orders match these filters.' : 'No orders yet. They appear here as soon as a customer checks out.'}</p>}
+  {orders.map((o) => { const wa = phoneDigits(o.phone); return (
     <article>
-      <div><a class="gold num" href={`/order/${o.number}`}>{o.number}</a><br /><span class="dim">{day(o.created)}</span><br /><strong class="num">{inr(o.total)}</strong></div>
-      <div>{itemsOf(o.id).map((i) => <>{i.qty} × {i.name}<br /></>)}</div>
-      <address>{o.name}, <a href={`tel:${o.phone}`}>{o.phone}</a><br />{o.address}, {o.city}, {o.state} {o.pincode}<br /><a href={`/admin/orders?customer=${o.user_id}`} title="See everything this customer has bought">{o.email}</a></address>
+      <div><a class="gold num" href={`/order/${o.number}`}>{o.number}</a><br /><span class="dim">{day(o.created)}</span><br /><strong class="num">{inr(o.total)}</strong>{o.discount > 0 && <><br /><span class="dim">{o.coupon}, {inr(o.discount)} off</span></>}{o.offer > 0 && <><br /><span class="dim">Automatic offer, {inr(o.offer)} off</span></>}{o.channel === 'whatsapp' && <><br /><span class="via">WhatsApp order</span></>}</div>
+      <div>{itemsOf(o.id).map((i) => <>{i.qty} × {i.name}, {i.ml} ml<br /></>)}</div>
+      <address>{o.name}, <a href={`tel:${o.phone}`}>{o.phone}</a>{wa && <>, <a href={waLink(wa, `Hello ${o.name}, about your Mantis Parfum order ${o.number}:`)} target="_blank" rel="noopener">WhatsApp</a></>}<br />{o.address}, {o.city}, {o.state} {o.pincode}<br /><a href={`/admin/orders?customer=${o.user_id}`} title="See everything this customer has bought">{o.email}</a></address>
       {o.status === 'cancelled' ? <span class="dim">Cancelled, stock returned</span> : (
-        <form method="post"><input type="hidden" name="id" value={o.id} /><select class="plain" name="status" aria-label={`Status of ${o.number}`}>{STATUSES.map((s) => <option value={s} selected={s === o.status}>{s[0].toUpperCase() + s.slice(1)}</option>)}</select><button class="btn">Update</button></form>
+        <form method="post" data-status><input type="hidden" name="id" value={o.id} /><select class="plain" name="status" aria-label={`Status of ${o.number}`}>{STATUSES.map((s) => <option value={s} selected={s === o.status}>{cap(s)}</option>)}</select><button class="btn">Update</button></form>
       )}
     </article>
-  ))}
+  ); })}
+  {pages > 1 && <nav class="pages" aria-label="Pages">{page > 1 && <a href={link(page - 1)}>Newer</a>}<span class="dim num">Page {page} of {pages}</span>{page < pages && <a href={link(page + 1)}>Older</a>}</nav>}
 </Admin>
-<script>document.querySelectorAll('form').forEach((f) => f.addEventListener('submit', (e) => { const s = f.querySelector<HTMLSelectElement>('[name=status]'); if (s?.value === 'cancelled' && !confirm('Cancel this order? The bottles go back into stock and it cannot be reopened.')) e.preventDefault(); }));</script>
+<script>document.querySelectorAll<HTMLFormElement>('[data-status]').forEach((f) => f.addEventListener('submit', (e) => { const s = f.querySelector<HTMLSelectElement>('[name=status]'); if (s?.value === 'cancelled' && !confirm('Cancel this order? The bottles go back into stock and it cannot be reopened.')) e.preventDefault(); }));</script>
 <style>
-  h1 { font-size: 2.6rem; margin-bottom: 1.8rem; } article { display: grid; grid-template-columns: 1fr 1fr 1.8fr 250px; gap: 1.6rem; padding: 1.4rem 0; border-top: 1px solid var(--line); font-size: .94rem; } address { font-style: normal; color: var(--dim); } form { display: flex; gap: .6rem; align-items: start; }
-  @media (max-width: 860px) { article { grid-template-columns: 1fr; gap: .8rem; } }
+  h1 { font-size: 2.6rem; margin-bottom: 1.8rem; } article { display: grid; grid-template-columns: 1fr 1fr 1.8fr 250px; gap: 1.6rem; padding: 1.4rem 0; border-top: 1px solid var(--line); font-size: .94rem; } address { font-style: normal; color: var(--dim); } [data-status] { display: flex; gap: .6rem; align-items: start; }
+  .filter { display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 1rem; align-items: end; padding: 1.3rem; margin-bottom: 1.8rem; background: var(--up); border: 1px solid var(--line); border-radius: 4px; } .filter input, .filter select { background: var(--bg); } .go { display: flex; gap: 1.1rem; align-items: center; }
+  .sum { margin-bottom: 1.6rem; } .sum strong { color: var(--hi); } .hist { margin-bottom: 1rem; } .via { color: #7fd89a; } .pages { display: flex; justify-content: center; gap: 1.6rem; padding-top: 1.6rem; border-top: 1px solid var(--line); }
+  @media (max-width: 860px) { article { grid-template-columns: 1fr; gap: .8rem; } .filter { grid-template-columns: 1fr 1fr; } }
 </style>

@@ -1,0 +1,57 @@
+---
+// Every note in one fragrance, pictured, in the order it is worn. Each card opens large.
+import type { Product } from '../lib/shop';
+import { noteOf, notePhoto, split } from '../lib/notes';
+import { scentOf } from '../lib/scents';
+interface Props { p: Product }
+const { p } = Astro.props;
+const GROUPS = ([['Opening', 'First spray, the first minutes', p.top], ['Heart', 'Once the opening settles', p.heart], ['Dry-down', 'Hours later, the trail that stays', p.base]] as const).map(([name, when, list]) => ({ name, when, notes: split(list) })).filter((g) => g.notes.length);
+---
+<section class="wrap notes" id="notes" style={`--juice:${scentOf(p.slug).juice}`}>
+  <header data-rv><h2>See and smell every note in {p.name}</h2><p class="dim">Here is every note in the bottle, what kind it is and how it really smells, in the order you will wear it.</p></header>
+  {GROUPS.map((g) => (
+    <div class="group">
+      <h3>{g.name} <span class="dim">{g.when}</span></h3>
+      <ul>
+        {g.notes.map((n) => { const i = noteOf(n), src = notePhoto(n); return (
+          <li data-rv>
+            <div class="ph">{src ? <img src={src} alt="" width="800" height="600" loading="lazy" /> : <i aria-hidden="true"></i>}</div>
+            <div class="tx">{i && <span class="kind">{i.kind}</span>}<h4>{n}</h4>{i && <><p>{i.smell}</p><p class="feel">{i.feel}</p></>}
+              {i && <button class="link" data-note data-when={`${g.name} of ${p.name}`}>See it big<span class="sr">: {n}</span></button>}</div>
+          </li>
+        ); })}
+      </ul>
+    </div>
+  ))}
+  <dialog class="big" aria-label="Note">
+    <img alt="" width="800" height="600" /><div><span class="kind"></span><h3></h3><p class="s"></p><p class="feel"></p><p class="dim w"></p>
+    <div class="go"><button class="btn" data-turn="-1">Previous</button><button class="btn" data-turn="1">Next</button><button class="link" data-shut>Close</button></div></div>
+  </dialog>
+</section>
+<script>
+  const sec = document.querySelector<HTMLElement>('.notes')!, dlg = sec.querySelector('dialog')!, all = [...sec.querySelectorAll<HTMLElement>('[data-note]')];
+  let at = 0;
+  const show = (i: number) => {
+    at = (i + all.length) % all.length; const li = all[at].closest('li')!, put = (q: string, v: string) => { dlg.querySelector(q)!.textContent = v; };
+    dlg.querySelector('img')!.src = li.querySelector('img')!.src; put('.kind', li.querySelector('.kind')!.textContent!); put('h3', li.querySelector('h4')!.textContent!);
+    put('.s', li.querySelector('.tx > p')!.textContent!); put('.feel', li.querySelector('.tx .feel')!.textContent!); put('.w', `${all[at].dataset.when}, ${at + 1} of ${all.length}`);
+  };
+  all.forEach((b, i) => b.addEventListener('click', () => { show(i); dlg.showModal(); }));
+  dlg.addEventListener('click', (e) => { const t = e.target as HTMLElement; if (t === dlg || t.closest('[data-shut]')) dlg.close(); const s = t.closest<HTMLElement>('[data-turn]'); if (s) show(at + +s.dataset.turn!); });
+  dlg.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight') show(at + 1); if (e.key === 'ArrowLeft') show(at - 1); });
+</script>
+<style>
+  .notes { padding-block: clamp(4rem, 9vw, 7rem) 1rem; } header { max-width: 38rem; display: grid; gap: .9rem; }
+  .group { margin-top: 2.8rem; } .group > h3 { display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem 1rem; font-size: 1.5rem; color: var(--hi); padding-bottom: .8rem; border-bottom: 1px solid var(--line); margin-bottom: 1.3rem; } h3 span { font: 400 .92rem 'Montserrat Variable', sans-serif; }
+  ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 1.2rem; }
+  li { position: relative; display: flex; flex-direction: column; background: var(--up); border: 1px solid var(--line); border-radius: 3px; overflow: hidden; box-shadow: 0 14px 30px rgb(0 0 0 / .4); transition: border-color .3s, translate .4s cubic-bezier(.2, .8, .2, 1), box-shadow .4s; }
+  li:hover { border-color: var(--gold); translate: 0 -4px; box-shadow: 0 22px 40px rgb(0 0 0 / .55), 0 0 26px color-mix(in srgb, var(--juice) 26%, transparent); }
+  .ph { aspect-ratio: 4 / 3; overflow: hidden; } .ph img { display: block; width: 100%; height: 100%; object-fit: cover; transition: scale .7s cubic-bezier(.2, .8, .2, 1); } li:hover .ph img { scale: 1.06; } .ph i { display: block; height: 100%; background: radial-gradient(circle at 50% 45%, var(--juice), transparent 65%); }
+  .tx { flex: 1; display: grid; gap: .35rem; grid-template-rows: auto auto 1fr auto auto; padding: 1rem 1.1rem .8rem; font-size: .92rem; line-height: 1.55; } .tx h4 { margin: 0; font: 300 1.4rem/1.2 'Texturina Variable', serif; color: var(--ink); } .tx p { margin: 0; }
+  .kind { color: var(--gold); font-size: .85rem; font-weight: 500; } .feel { color: var(--hi); } .tx .link { justify-self: start; } .tx .link::after { content: ''; position: absolute; inset: 0; }
+  li:has(.link:focus-visible) { outline: 2px solid var(--hi); outline-offset: 3px; }
+  .big { margin: auto; width: min(900px, 100% - 2rem); height: fit-content; max-height: calc(100dvh - 2rem); padding: 0; border: 1px solid var(--gold); border-radius: 4px; background: var(--up); color: var(--ink); overflow: auto; } .big::backdrop { background: rgb(0 0 0 / .8); }
+  .big[open] { display: grid; grid-template-columns: 1.25fr 1fr; } .big > img { width: 100%; height: 100%; min-height: 22rem; object-fit: cover; } .big > div { padding: 2rem; display: grid; gap: .8rem; align-content: center; } .big h3 { font-size: 2.2rem; margin: 0; } .big p { margin: 0; } .go { display: flex; flex-wrap: wrap; gap: .7rem 1rem; margin-top: .6rem; } .go .btn { padding-inline: 1.1rem; }
+  @media (max-width: 700px) { .big[open] { grid-template-columns: 1fr; } .big > img { min-height: 0; height: auto; aspect-ratio: 4 / 3; } .big > div { padding: 1.3rem; }
+    ul { grid-template-columns: 1fr 1fr; gap: .8rem; } .tx { padding: .8rem .8rem .5rem; font-size: .85rem; } .tx h4 { font-size: 1.15rem; } }
+</style>

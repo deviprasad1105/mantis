@@ -1,8 +1,9 @@
 ---
 import type { Product } from '../lib/shop';
-import { inr, MAX_QTY } from '../lib/shop';
+import { available, firstSize, inr, MAX_QTY } from '../lib/shop';
 import { scentOf } from '../lib/scents';
 import Pieces from './Pieces.astro';
+import Sizes from './Sizes.astro';
 import Stepper from './Stepper.astro';
 interface Props { items: Product[] }
 const { items } = Astro.props;
@@ -30,13 +31,14 @@ const two = (n: number) => String(n).padStart(2, '0');
             <p class="story">{p.story}</p>
             <a class="btn" href={`/fragrance/${p.slug}`}>Discover {p.name}</a>
           </div>
-          <div class="buy">
+          <div class="buy" data-buy>
             <dl><div><dt>Top</dt><dd>{p.top}</dd></div><div><dt>Heart</dt><dd>{p.heart}</dd></div><div><dt>Base</dt><dd>{p.base}</dd></div></dl>
-            <p class="price num">{inr(p.price)} <span>50 ml</span></p>
-            {p.stock > 0 ? (
+            <p class="price num"><b data-price>{inr(firstSize(p).price)}</b> <span><i data-ml>{firstSize(p).ml}</i> ml</span></p>
+            {available(p) ? (
               <form method="post" action="/api/cart" data-cart="add">
                 <input type="hidden" name="slug" value={p.slug} />
-                <Stepper max={Math.min(p.stock, MAX_QTY)} label={p.name} />
+                <Sizes p={p} />
+                <Stepper max={Math.min(firstSize(p).stock, MAX_QTY)} label={p.name} />
                 <button class="btn solid">Add to bag</button>
               </form>
             ) : <p class="note">Sold out for now.</p>}
@@ -89,7 +91,7 @@ const two = (n: number) => String(n).padStart(2, '0');
   .buy dt { color: color-mix(in srgb, var(--hi) 75%, #fff0); } .buy dd { margin: 0; font-weight: 500; }
   .buy .price { font: 300 2.2rem/1 'Texturina Variable', serif; color: #fff6e0; margin-bottom: 1.1rem; }
   .buy .price span { font: 400 .92rem 'Montserrat Variable', sans-serif; margin-left: .4rem; }
-  .buy form { display: flex; gap: .7rem; } .buy form .btn { flex: 1; padding-inline: 1rem; }
+  .buy form { display: flex; flex-wrap: wrap; gap: .7rem; } .buy form .btn { flex: 1; padding-inline: 1rem; }
   .corners { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 1; } .corners img { position: absolute; filter: drop-shadow(0 14px 18px rgb(0 0 0 / .5)); }
   .picker { position: absolute; inset: auto 0 1rem; display: flex; align-items: center; justify-content: center; gap: 1.1rem; z-index: 3; }
   .arrow { width: 48px; height: 48px; border-radius: 50%; border: 1px solid color-mix(in srgb, var(--hi) 45%, transparent); background: rgb(0 0 0 / .25); cursor: pointer; display: grid; place-items: center; flex: none; }

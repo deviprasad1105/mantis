@@ -1,0 +1,146 @@
+---
+// The scene: a guardian appears, the element gathers, and the bottle arrives. Full screen over the home page (a dialog),
+// or with `here` as the top of a fragrance's own page. Run by scripts/summon.ts.
+import type { Product } from '../lib/shop';
+import { available, firstSize, inr, MAX_QTY } from '../lib/shop';
+import { scentOf } from '../lib/scents';
+import { summonOf } from '../lib/moments';
+import Logo from './Logo.astro';
+import Pieces from './Pieces.astro';
+import Sizes from './Sizes.astro';
+import Stepper from './Stepper.astro';
+interface Props { items: Product[]; here?: boolean }
+const { items, here = false } = Astro.props;
+const Box = here ? 'section' : 'dialog', Title = here ? 'h1' : 'h2';
+const ticks = Array.from({ length: 48 }, (_, i) => i * 7.5);
+---
+<Box class:list={['summon', here && 'here']} aria-label={here ? items[0].name : 'The summoning'} data-phase={here ? 4 : 0} tabindex={here ? undefined : -1} style={here ? `--juice:${scentOf(items[0].slug).juice};--glow:${scentOf(items[0].slug).glow}` : undefined}>
+  {here && <script is:inline>(() => { const s = document.currentScript.parentElement; if (matchMedia('(prefers-reduced-motion: reduce)').matches) return; s.dataset.phase = 0; setTimeout(() => { if (s.dataset.phase === '0') s.dataset.phase = 4; }, 6000); })();</script>}
+  <button class="btn skip-it" data-skip>Skip</button>
+  <canvas class="sky" aria-hidden="true"></canvas>
+  <div class="shade" aria-hidden="true"></div>
+  {!here && <a class="mark" href="/" aria-label="Mantis Parfum, home"><Logo class="lg" /></a>}
+
+  <div class="guardian" aria-hidden="true">
+    {items.map((p) => { const [x, y] = summonOf(p.slug).orb, src = `/guardians/${p.slug}.webp`; return (
+      <div data-of={p.slug} hidden={!here} style={`--ox:${x * 100}%;--oy:${y * 100}%`}><img src={here ? src : undefined} data-src={here ? undefined : src} alt="" width="900" height="1600" /><i class="orb"></i></div>
+    ); })}
+  </div>
+
+  <canvas class="halo" aria-hidden="true"></canvas>
+  <div class="circle" aria-hidden="true">
+    <svg viewBox="-200 -200 400 400" fill="none" stroke="currentColor">
+      <circle r="196" stroke-width="1.6" /><circle r="176" stroke-opacity=".5" /><circle r="112" stroke-dasharray="2 5" /><circle r="104" stroke-opacity=".5" />
+      <g class="spin">{ticks.map((a, i) => <path d={`M0-${i % 4 ? 160 : 170}V-${i % 4 ? 146 : 134}`} transform={`rotate(${a})`} stroke-width={i % 4 ? 1.6 : 4} />)}</g>
+      <g class="spin back"><path d="M0-128 111 64H-111Z" stroke-opacity=".6" /><path d="M0 128 111-64H-111Z" stroke-opacity=".6" /></g>
+    </svg>
+    <Logo part="mark" class="sigil" />
+  </div>
+  <div class="pulse" aria-hidden="true"><i></i><i></i><i></i></div>
+  <div class="flash" aria-hidden="true"></div>
+
+  {items.map((p, i) => {
+    const s = scentOf(p.slug), m = summonOf(p.slug), next = items[(i + 1) % items.length];
+    return (
+      <article hidden={!here} data-slug={p.slug} data-name={p.name} data-gather={m.gather} data-air={m.air} data-look={JSON.stringify({ mode: s.mode, juice: s.juice, deep: s.deep, glow: s.glow })}>
+        <div class="stand">
+          <div class="pool" aria-hidden="true"><i></i><i></i><i></i></div>
+          <Pieces pieces={s.pieces} eager={here} />
+          <img class="echo" src={here ? `/bottles/${p.slug}.webp` : undefined} data-src={here ? undefined : `/bottles/${p.slug}.webp`} alt="" width="760" height="1400" />
+          <img class="glass" src={here ? `/bottles/${p.slug}.webp` : undefined} data-src={here ? undefined : `/bottles/${p.slug}.webp`} alt={`${p.name}, 50 ml bottle`} width="760" height="1400" />
+          <Pieces pieces={s.pieces} front eager={here} />
+        </div>
+        <div class="info" data-buy>
+          <p class="kick">{p.family}, {m.element.toLowerCase()} element</p>
+          <Title class="name">{p.name}</Title>
+          <p class="tag">{p.tagline}</p>
+          {here && <p class="story">{p.story}</p>}
+          <dl><div><dt>Top</dt><dd>{p.top}</dd></div><div><dt>Heart</dt><dd>{p.heart}</dd></div><div><dt>Base</dt><dd>{p.base}</dd></div></dl>
+          <p class="price num"><b data-price>{inr(firstSize(p).price)}</b> <span><i data-ml>{firstSize(p).ml}</i> ml extrait de parfum</span></p>
+          {available(p) ? (
+            <form method="post" action="/api/cart" data-cart="add"><input type="hidden" name="slug" value={p.slug} /><Sizes p={p} />{here ? <Stepper max={Math.min(firstSize(p).stock, MAX_QTY)} label={p.name} /> : <input type="hidden" name="qty" value="1" />}
+              <button class="btn solid">Add to bag</button><button class="btn" name="then" value="buy">Buy now</button></form>
+          ) : <p class="note">Sold out for now.</p>}
+          {here ? p.stock > 0 && p.stock <= 5 && <p class="gold">{p.stock} left of the 50 ml.</p> : <p class="more-links"><a href={`/fragrance/${p.slug}`}>Discover {p.name}</a><button class="link" data-summon={next.slug}>Next: {next.name}</button></p>}
+        </div>
+      </article>
+    );
+  })}
+  <canvas class="air" aria-hidden="true"></canvas>
+  <p class="caption" role="status"><span data-say></span><i></i></p>
+</Box>
+<script>import '../scripts/summon';</script>
+<style>
+  :global(html:has(.summon[open])) { overflow: hidden; }
+  .summon { outline: none; --juice: var(--gold); --glow: var(--gold); --cx: 33%; --cy: 47%; margin: 0; padding: 0; border: 0; width: 100vw; max-width: none; height: 100dvh; max-height: none; overflow: hidden; background: #050506; color: var(--ink); }
+  .summon[open] { animation: fade .5s; } .summon::backdrop { background: #050506; } @keyframes fade { from { opacity: 0; } }
+  .sky, .halo, .air, .shade { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .shade { background: radial-gradient(70% 80% at 50% 55%, transparent, rgb(0 0 0 / .72)); transition: background 1s; }
+  [data-phase='4'] .shade { background: linear-gradient(90deg, rgb(0 0 0 / .1) 42%, rgb(0 0 0 / .66) 66%), radial-gradient(80% 90% at 40% 55%, transparent, rgb(0 0 0 / .6)); }
+  .mark { position: absolute; left: clamp(1.1rem, 3.2vw, 3rem); top: 1.2rem; z-index: 6; color: var(--gold); } .mark :global(.lg) { height: 62px; display: block; }
+  .skip-it { position: absolute; right: clamp(1.1rem, 3.2vw, 3rem); top: 1.3rem; z-index: 8; background: rgb(0 0 0 / .4); }
+
+  .guardian { position: absolute; left: 50%; top: 0; height: 122%; aspect-ratio: 9 / 16; translate: -50% 2%; opacity: 0; transition: opacity 1.2s, left 1.3s cubic-bezier(.3, .8, .2, 1), translate 1.3s cubic-bezier(.3, .8, .2, 1); }
+  .guardian div { position: absolute; inset: 0; animation: breathe 7s ease-in-out infinite alternate; } .guardian div[hidden] { display: none; }
+  .guardian img { width: 100%; height: 100%; object-fit: cover; -webkit-mask: linear-gradient(90deg, transparent, #000 24% 76%, transparent), linear-gradient(#000 62%, transparent 84%); -webkit-mask-composite: source-in; mask: linear-gradient(90deg, transparent, #000 24% 76%, transparent) intersect, linear-gradient(#000 62%, transparent 84%); }
+  @keyframes breathe { to { transform: translateY(-9px) scale(1.012); } }
+  [data-phase='1'] .guardian { opacity: .65; translate: -50% 1%; } [data-phase='2'] .guardian, [data-phase='3'] .guardian { opacity: 1; translate: -50% 0; } [data-phase='4'] .guardian { opacity: .55; left: 49.5%; translate: -50% 0; }
+  .orb { position: absolute; left: var(--ox); top: var(--oy); width: 46%; aspect-ratio: 1; margin: -23%; border-radius: 50%; background: radial-gradient(closest-side, #fff, var(--juice) 24%, color-mix(in srgb, var(--glow) 50%, transparent) 60%, transparent); mix-blend-mode: screen; opacity: 0; scale: .2; transition: scale 1.6s cubic-bezier(.2, .8, .2, 1), opacity 1s; }
+  [data-phase='2'] .orb { opacity: .5; scale: .8; } [data-phase='3'] .orb { opacity: .95; scale: 1.9; transition-duration: .7s; } [data-phase='4'] .orb { opacity: .28; scale: .8; }
+
+  .circle { position: absolute; left: var(--gx, 50%); top: var(--gy, 58%); width: min(62svh, 86vw); aspect-ratio: 1; translate: -50% -50%; color: var(--juice); opacity: 0; transform: perspective(1200px) rotateX(0) scale(.5); transition: opacity .6s, transform 1.2s cubic-bezier(.2, .8, .2, 1), left 1.2s cubic-bezier(.3, .8, .2, 1), top 1.2s; filter: drop-shadow(0 0 9px var(--juice)); }
+  .circle > svg { position: absolute; inset: 0; width: 100%; height: 100%; } .circle :global(.sigil) { position: absolute; inset: 0; margin: auto; width: 24%; height: 24%; opacity: 0; color: #fff; transition: opacity .8s .5s; }
+  .spin { animation: spin 26s linear infinite; } .spin.back { animation-duration: 18s; animation-direction: reverse; } @keyframes spin { to { transform: rotate(360deg); } }
+  [data-phase='2'] .circle { opacity: .95; transform: perspective(1200px) rotateX(0) scale(1); } [data-phase='2'] .circle :global(.sigil) { opacity: .9; }
+  [data-phase='3'] .circle { opacity: 1; transform: perspective(1200px) rotateX(72deg) scale(1.5); }
+  [data-phase='4'] .circle { opacity: .55; left: calc(var(--cx) + 8%); top: 52%; transform: perspective(1200px) rotateX(72deg) scale(1.25); }
+  .pulse { position: absolute; left: var(--gx, 50%); top: var(--gy, 58%); } .pulse i { position: absolute; width: 44svh; aspect-ratio: 1; margin: -22svh; border: 2px solid var(--juice); border-radius: 50%; opacity: 0; } [data-phase='2'] .pulse i { animation: ring 1.1s ease-out 2; } .pulse i:nth-child(2) { animation-delay: .35s !important; } .pulse i:nth-child(3) { animation-delay: .7s !important; } @keyframes ring { from { opacity: .8; scale: .3; } to { opacity: 0; scale: 2.3; } }
+  .flash { position: absolute; inset: 0; background: radial-gradient(42% 52% at var(--cx) var(--cy), #fff, var(--juice) 30%, transparent 72%); opacity: 0; pointer-events: none; z-index: 5; } .summon.boom .flash { animation: boom .95s ease-out; } @keyframes boom { 18% { opacity: .85; } to { opacity: 0; } }
+
+  article { position: absolute; inset: 0; } article[hidden] { display: none; }
+  .stand { --u: min(.78svh, .52vw); z-index: 3; position: absolute; left: var(--cx); top: var(--cy); width: 0; height: 0; }
+  .glass, .echo { position: absolute; height: calc(78 * var(--u)); width: auto; max-width: none; translate: -50% -50%; opacity: 0; scale: .55; transition: opacity .8s, scale 1.3s cubic-bezier(.2, .9, .2, 1), filter 1.2s; filter: brightness(3) blur(8px); }
+  [data-phase='4'] .glass { opacity: 1; scale: 1; filter: brightness(1.06) drop-shadow(0 0 calc(5 * var(--u)) color-mix(in srgb, var(--juice) 65%, transparent)); }
+  /* A smaller size shows a smaller bottle, standing on the same spot. */
+  .glass { transform-origin: 50% 100%; } [data-phase='4'] article:global(.small) .glass { scale: .74; }
+  .echo { translate: -50% calc(48.5% - 1px); -webkit-mask: linear-gradient(transparent 74%, rgb(0 0 0 / .42)); mask: linear-gradient(transparent 74%, rgb(0 0 0 / .42)); } [data-phase='4'] .echo { opacity: .8; scale: 1 -1; filter: blur(2px); }
+  [data-phase='4'] article:global(.small) .echo { opacity: 0; }
+  .stand :global(.piece) { opacity: 0; scale: .2; transition: opacity .7s .15s, scale 1.2s .1s cubic-bezier(.2, .9, .2, 1), translate .3s ease-out; } [data-phase='4'] .stand :global(.piece) { opacity: 1; scale: 1; }
+  .pool { position: absolute; top: calc(38.5 * var(--u)); } .pool i { position: absolute; width: calc(74 * var(--u)); height: calc(15 * var(--u)); translate: -50% -50%; border: 1px solid var(--juice); border-radius: 50%; opacity: 0; } .pool i:first-child { background: radial-gradient(closest-side, color-mix(in srgb, var(--juice) 55%, transparent), transparent); border: 0; } [data-phase='4'] .pool i { animation: pool 4.2s ease-out infinite; } .pool i:nth-child(2) { animation-delay: 1.4s !important; } .pool i:nth-child(3) { animation-delay: 2.8s !important; } [data-phase='4'] .pool i:first-child { animation: none; opacity: .9; } @keyframes pool { from { scale: .35; opacity: .9; } to { scale: 1.35; opacity: 0; } }
+
+  .info { position: absolute; right: clamp(1.25rem, 6vw, 7rem); top: 50%; translate: 0 -50%; width: min(33vw, 34rem); display: grid; gap: 1rem; z-index: 6; visibility: hidden; }
+  .info > * { opacity: 0; transform: translateY(24px); } [data-phase='4'] .info { visibility: visible; } [data-phase='4'] .info > * { opacity: 1; transform: none; transition: opacity .7s, transform .8s cubic-bezier(.2, .8, .2, 1); }
+  .info > :nth-child(1) { transition-delay: .35s !important; } .info > :nth-child(2) { transition-delay: .43s !important; } .info > :nth-child(3) { transition-delay: .51s !important; } .info > :nth-child(4) { transition-delay: .59s !important; } .info > :nth-child(n + 5) { transition-delay: .67s !important; }
+  .kick { color: color-mix(in srgb, var(--juice) 62%, #fff); font-weight: 500; }
+  .name { font-size: clamp(3rem, 5.4vw, 5.6rem); line-height: 1; color: #fff8e8; text-shadow: 0 0 40px color-mix(in srgb, var(--juice) 60%, transparent); }
+  .tag { font: 300 1.4rem/1.35 'Texturina Variable', serif; color: var(--hi); }
+  dl { margin: .4rem 0; border-top: 1px solid color-mix(in srgb, var(--juice) 45%, transparent); } dl div { display: grid; grid-template-columns: 6rem 1fr; padding: .8rem 0; border-bottom: 1px solid color-mix(in srgb, var(--juice) 32%, transparent); } dt { color: color-mix(in srgb, var(--juice) 62%, #fff); font-weight: 500; } dd { margin: 0; color: #fff8e8; }
+  .price { font: 300 2.3rem/1 'Texturina Variable', serif; color: var(--hi); } .price span { font: 400 .95rem 'Montserrat Variable', sans-serif; margin-left: .5rem; color: var(--ink); }
+  form { display: flex; flex-wrap: wrap; gap: .7rem; } form .btn { flex: 1; }
+  .more-links { display: flex; flex-wrap: wrap; gap: 0 1.8rem; align-items: center; } .more-links a { padding: .4rem 0; }
+  .air { z-index: 4; } [data-phase='4'] .air { -webkit-mask: linear-gradient(90deg, #000 52%, rgb(0 0 0 / .3) 64%); mask: linear-gradient(90deg, #000 52%, rgb(0 0 0 / .3) 64%); }
+  .caption { position: absolute; left: clamp(1.1rem, 3.2vw, 3rem); bottom: 2rem; z-index: 6; font: 300 1.6rem/1.3 'Texturina Variable', serif; color: #fff8e8; transition: opacity .4s; } .caption i { display: block; margin-top: .7rem; width: 220px; height: 2px; background: linear-gradient(90deg, var(--juice), var(--hi)); transform-origin: 0 0; scale: 0 1; transition: scale 1.1s; }
+  [data-phase='1'] .caption i { scale: .25 1; } [data-phase='2'] .caption i { scale: .75 1; transition-duration: 1.8s; } [data-phase='3'] .caption i { scale: 1 1; } [data-phase='4'] .caption { opacity: 0; }
+
+  @media (max-width: 860px) {
+    .summon { --cx: 50%; --cy: 28svh; } .stand { --u: min(.5svh, 1vw); } [data-phase='4'].summon { overflow: hidden auto; } .sky, .halo, .air, .shade { position: fixed; }
+    .mark :global(.lg) { height: 46px; } .guardian { height: 96%; } [data-phase='4'] .guardian { left: 50%; opacity: .5; } [data-phase='4'] .circle { left: 50%; top: 34svh; }
+    [data-phase='4'] .air { -webkit-mask: linear-gradient(#000 40svh, rgb(0 0 0 / .3) 54svh); mask: linear-gradient(#000 40svh, rgb(0 0 0 / .3) 54svh); }
+    [data-phase='4'] .shade { background: linear-gradient(transparent 30%, rgb(0 0 0 / .78) 58%); }
+    .info { inset: 53svh 1.25rem auto; translate: 0; width: auto; gap: .6rem; padding-bottom: 1.5rem; } .name { font-size: clamp(2.3rem, 11vw, 3.4rem); } .tag { font-size: 1.15rem; } dl div { padding: .45rem 0; grid-template-columns: 4.5rem 1fr; } .price { font-size: 1.8rem; } .caption { font-size: 1.3rem; }
+  }
+
+  /* As the top of a fragrance's own page */
+  /* `clip`, not `hidden`: a hidden box is still a scroll area and can swallow the wheel meant for the page. */
+  .here { overflow: clip; position: relative; isolation: isolate; width: 100%; height: max(100svh, 46rem); background: var(--bg); --cy: 51%; }
+  .here::after { content: ''; position: absolute; inset: auto 0 0; height: 9rem; background: linear-gradient(transparent, var(--bg)); z-index: 2; pointer-events: none; }
+  .here .info { top: 53%; gap: .8rem; } .here .name { font-size: clamp(2.8rem, 4.7vw, 4.8rem); } .here dl { margin: 0; } .here dl div { padding: .6rem 0; }
+  .here form { flex-wrap: wrap; } .here .skip-it { top: auto; bottom: 2rem; } .here[data-phase='4'] .skip-it { display: none; }
+  @media (max-width: 860px) {
+    .here, .here[data-phase='4'] { height: auto; overflow: clip; --cy: 33svh; } .here :is(.sky, .halo, .air, .shade) { position: absolute; }
+    .here article { position: relative; inset: auto; } .here .info { position: relative; inset: auto; translate: 0; padding: 58svh 1.25rem 2.5rem; }
+    .here .guardian { height: 96svh; } .here[data-phase='4'] .circle { top: 38svh; } .here .story { font-size: .95rem; }
+    .here .skip-it, .here .caption { bottom: auto; top: calc(100svh - 7rem); } .here form :global(.step) { flex: 1 1 100%; justify-content: space-between; }
+    .here[data-phase='4'] .shade { background: linear-gradient(transparent 34svh, rgb(0 0 0 / .74) 62svh); }
+  }
+</style>

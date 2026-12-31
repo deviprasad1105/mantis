@@ -1,6 +1,6 @@
 ---
 import type { Product } from '../lib/shop';
-import { inr } from '../lib/shop';
+import { available, priceLabel, sizesOf } from '../lib/shop';
 import { scentOf } from '../lib/scents';
 interface Props { items: Product[] }
 ---
@@ -12,8 +12,8 @@ interface Props { items: Product[] }
         <img src={`/bottles/${p.slug}-sm.webp`} alt={`${p.name} bottle`} width="380" height="700" loading="lazy" style={`view-transition-name:b-${p.slug}`} />
         <strong>{p.name}</strong><span class="dim">{p.family}</span>
       </a>
-      <div class="row"><span class="num">{inr(p.price)}</span>
-        {p.stock > 0 ? <form method="post" action="/api/cart" data-cart="add"><input type="hidden" name="slug" value={p.slug} /><input type="hidden" name="qty" value="1" /><button class="link" aria-label={`Add ${p.name} to bag`}>Add to bag</button></form> : <span class="dim">Sold out</span>}
+      <div class="row"><span class="num">{priceLabel(p)}{sizesOf(p).length > 1 && <small class="dim">{sizesOf(p).map((s) => s.ml).join(', ')} ml</small>}</span>
+        {!available(p) ? <span class="dim">Sold out</span> : sizesOf(p).length > 1 ? <a class="link pick" href={`/fragrance/${p.slug}`} aria-label={`Choose a size of ${p.name}`}>Choose size</a> : <form method="post" action="/api/cart" data-cart="add"><input type="hidden" name="slug" value={p.slug} /><input type="hidden" name="qty" value="1" /><button class="link" aria-label={`Add ${p.name} to bag`}>Add to bag</button></form>}
       </div>
     </li>
   ))}
@@ -21,7 +21,7 @@ interface Props { items: Product[] }
 <style>
   .shelf { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 3.5rem 0; }
   li { position: relative; }
-  a { display: block; text-decoration: none; position: relative; padding: 0 1rem; }
+  a:not(.pick) { display: block; text-decoration: none; position: relative; padding: 0 1rem; } .row small { display: block; font-size: .85rem; }
   img { width: min(74%, 210px); height: auto; margin: 0 auto -.55rem; position: relative; transition: transform .6s cubic-bezier(.2, .8, .2, 1); }
   .light { position: absolute; inset: 0 0 5.2rem; background: radial-gradient(50% 50% at 50% 62%, var(--glow), transparent); opacity: .28; transition: opacity .6s; }
   a:hover .light, a:focus-visible .light { opacity: .95; } a:hover img { transform: translateY(-10px); }

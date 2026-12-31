@@ -6,5 +6,6 @@ declare namespace App {
     announcement: string;
     previewing: boolean;
     cart: Record<string, number>;
+    coupon: string;
   }
 }

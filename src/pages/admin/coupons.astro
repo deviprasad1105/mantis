@@ -1,0 +1,66 @@
+---
+import Admin from '../../layouts/Admin.astro';
+import { db } from '../../lib/db';
+import { cleanCode, coupons, isDate, stateOf, today, usesOf, type Coupon } from '../../lib/coupons';
+import { day, inr } from '../../lib/shop';
+const blank: Coupon = { code: '', kind: 'percent', value: 10, min: 0, starts: today(), ends: '', max_uses: 0, once: 0, active: 1 };
+let error = '', draft = blank;
+if (Astro.request.method === 'POST') {
+  const f = await Astro.request.formData(), t = (k: string) => String(f.get(k) ?? '').trim().slice(0, 40), code = cleanCode(t('code'));
+  if (f.has('delete')) { db.prepare('DELETE FROM coupons WHERE code=?').run(code); return Astro.redirect('/admin/coupons?saved', 303); }
+  const money = (k: string) => (t(k) === '' ? 0 : /^\d{1,7}(\.\d{1,2})?$/.test(t(k)) ? Math.round(Number(t(k)) * 100) : NaN);
+  const kind = t('kind') === 'flat' ? 'flat' : 'percent', value = kind === 'flat' ? money('value') : /^\d{1,3}$/.test(t('value')) ? Number(t('value')) : NaN;
+  const c: Coupon = { code, kind, value, min: money('min'), starts: t('starts'), ends: t('ends'), max_uses: /^\d{0,6}$/.test(t('max_uses')) ? Number(t('max_uses')) : NaN, once: f.has('once') ? 1 : 0, active: f.has('active') ? 1 : 0 };
+  const isNew = f.has('new');
+  if (code.length < 3) error = 'A code needs at least 3 letters or numbers.';
+  else if (kind === 'percent' && !(value >= 1 && value <= 100)) error = 'The percentage must be a whole number from 1 to 100.';
+  else if (kind === 'flat' && !(value >= 100)) error = 'Enter the amount off in rupees, for example 200.';
+  else if (Number.isNaN(c.min)) error = 'Enter the minimum order in rupees, or leave it empty.';
+  else if (Number.isNaN(c.max_uses)) error = 'Total uses must be a whole number, or empty for no limit.';
+  else if (!isDate(c.starts) || !isDate(c.ends)) error = 'Choose a start date and an expiry date.';
+  else if (c.ends < c.starts) error = 'The expiry date is before the start date.';
+  else if (isNew && db.prepare('SELECT 1 FROM coupons WHERE code=?').get(code)) error = `${code} already exists. Edit it below instead.`;
+  else {
+    db.prepare(`INSERT INTO coupons(code,kind,value,min,starts,ends,max_uses,once,active) VALUES(@code,@kind,@value,@min,@starts,@ends,@max_uses,@once,@active)
+      ON CONFLICT(code) DO UPDATE SET kind=@kind,value=@value,min=@min,starts=@starts,ends=@ends,max_uses=@max_uses,once=@once,active=@active`).run(c);
+    return Astro.redirect('/admin/coupons?saved', 303);
+  }
+  if (isNew) draft = { ...c, value: c.value || 0, min: c.min || 0, max_uses: c.max_uses || 0 };
+  Astro.response.status = 400;
+}
+const list = coupons();
+const worth = (c: Coupon) => (c.kind === 'percent' ? `${c.value}% off` : `${inr(c.value)} off`);
+const forms = [{ c: draft, fresh: true }, ...list.map((c) => ({ c, fresh: false }))];
+---
+<Admin title="Coupons">
+  <h1>Coupons</h1>
+  {error && <p class="note bad" role="alert">Not saved. {error}</p>}
+  {forms.map(({ c, fresh }) => { const id = fresh ? 'new' : c.code, st = fresh ? '' : stateOf(c); return (
+    <details open={fresh && (!!error || !list.length)}>
+      <summary>{fresh ? <strong>Add a coupon</strong> : <><strong>{c.code}</strong><span>{worth(c)}{c.min > 0 && `, over ${inr(c.min)}`}</span><span class="dim">{day(`${c.starts} 00:00:00`)} to {day(`${c.ends} 00:00:00`)}</span><span class="num">{usesOf(c.code)}{c.max_uses > 0 && ` of ${c.max_uses}`} used</span><span class:list={['st', st === 'Live' && 'live']}>{st}</span></>}</summary>
+      <form method="post" class="form">
+        {fresh ? <input type="hidden" name="new" value="1" /> : <input type="hidden" name="code" value={c.code} />}
+        <div class="cols">
+          {fresh && <div class="field"><label for="new-code">Code</label><input id="new-code" name="code" required minlength="3" maxlength="20" value={c.code} placeholder="NEWYEAR10" style="text-transform:uppercase" /></div>}
+          <div class="field"><label for={`${id}-kind`}>Type</label><select id={`${id}-kind`} name="kind"><option value="percent" selected={c.kind === 'percent'}>Percent off</option><option value="flat" selected={c.kind === 'flat'}>Rupees off</option></select></div>
+          <div class="field"><label for={`${id}-value`}>Amount (% or ₹)</label><input id={`${id}-value`} name="value" inputmode="decimal" required value={c.kind === 'flat' ? c.value / 100 : c.value} /></div>
+          <div class="field"><label for={`${id}-starts`}>Starts on</label><input id={`${id}-starts`} name="starts" type="date" required value={c.starts} /></div>
+          <div class="field"><label for={`${id}-ends`}>Expires after</label><input id={`${id}-ends`} name="ends" type="date" required value={c.ends} /></div>
+          <div class="field"><label for={`${id}-min`}>Minimum order (₹)</label><input id={`${id}-min`} name="min" inputmode="decimal" value={c.min ? c.min / 100 : ''} placeholder="None" /></div>
+          <div class="field"><label for={`${id}-max`}>Total uses allowed</label><input id={`${id}-max`} name="max_uses" inputmode="numeric" value={c.max_uses || ''} placeholder="No limit" /></div>
+          <label class="ck"><input type="checkbox" name="once" checked={!!c.once} /> Once per customer</label>
+          <label class="ck"><input type="checkbox" name="active" checked={!!c.active} /> Switched on</label>
+        </div>
+        <div class="act"><button class="btn solid">{fresh ? 'Add coupon' : `Save ${c.code}`}</button>{!fresh && <button class="link" name="delete" value="1" formnovalidate>Delete</button>}</div>
+      </form>
+    </details>
+  ); })}
+  <p class="dim foot">Dates are in Indian time. A coupon works through the whole of its expiry date.</p>
+</Admin>
+<script>document.querySelectorAll<HTMLElement>('[name=delete]').forEach((b) => b.addEventListener('click', (e) => { if (!confirm('Delete this coupon? Past orders keep their discount.')) e.preventDefault(); }));</script>
+<style>
+  h1 { font-size: 2.6rem; margin-bottom: 1.8rem; } .note { margin-bottom: 1.5rem; } .foot { margin-top: 1.5rem; font-size: .92rem; }
+  details { border-top: 1px solid var(--line); } summary { display: grid; grid-template-columns: 1.1fr 1.3fr 1.6fr .8fr 6rem; gap: 1.2rem; align-items: center; padding: 1.1rem 0; cursor: pointer; } summary:hover strong { color: var(--gold); } summary strong { font: 300 1.3rem 'Texturina Variable', serif; } .st { color: var(--dim); } .live { color: var(--hi); }
+  form { padding: .6rem 0 2.4rem; } .cols { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.1rem; } .ck { display: flex; gap: .7rem; align-items: center; align-self: end; min-height: 48px; } .ck input { width: 20px; height: 20px; accent-color: var(--gold); } .act { display: flex; gap: 1.5rem; align-items: center; }
+  @media (max-width: 860px) { .cols { grid-template-columns: 1fr 1fr; } summary { grid-template-columns: 1fr auto; gap: .2rem 1rem; } }
+</style>

@@ -1,0 +1,58 @@
+/** What each note is and how it smells, keyed by lower-case name. Photos: public/notes/<name-with-dashes>.webp.
+ *  A note typed in Admin that is not listed here still gets a card, without a photo. */
+export type Note = { kind: string; smell: string; feel: string };
+export const NOTES: Record<string, Note> = {
+  "amber": { kind: "Amber, warm resin", smell: "Golden, glowing warmth, resinous and slightly sweet, like sun-warmed skin at the end of the day.", feel: "Golden, warm, glowing" },
+  "ambrox": { kind: "Amber, mineral", smell: "Dry, mineral amber with a salty, skin-warm glow, modern and magnetic, the note that makes people lean in.", feel: "Mineral, warm, magnetic" },
+  "apple": { kind: "Fruity, crisp", smell: "Juicy red apple with a sweet crunch, lively and instantly fresh.", feel: "Juicy, sweet, lively" },
+  "benzoin balm": { kind: "Balsamic, warm resin", smell: "Warm, vanilla-like resin, soft and balsamic, like golden syrup poured over wood. It wraps a perfume in a cozy glow.", feel: "Warm, soft, resinous" },
+  "bergamot": { kind: "Citrus, fresh", smell: "Sparkling Italian citrus, brighter and more floral than lemon, like sunshine with a green edge. The classic first sparkle of a fine perfume.", feel: "Sparkling, fresh, uplifting" },
+  "blonde woods": { kind: "Woody, light", smell: "Pale, sun-bleached woods, light, dry and clean, giving structure without any heaviness.", feel: "Light, dry, clean" },
+  "brown sugar": { kind: "Gourmand, caramel", smell: "Melted brown sugar, dark caramel sweetness, warm and mouth-watering.", feel: "Caramel, dark, sweet" },
+  "calone": { kind: "Aquatic, marine", smell: "Clean sea air with a watery, melon-like freshness, the smell of an ocean breeze on warm skin.", feel: "Cool, watery, clean" },
+  "cardamom": { kind: "Spicy, aromatic", smell: "Cool green spice with a fresh, almost eucalyptus-like lift, the sparkle you taste in chai.", feel: "Cool, spicy, sparkling" },
+  "cedar": { kind: "Woody, dry", smell: "Dry cedar wood, like pencil shavings and forest air, clean, straight and quietly strong.", feel: "Dry, clean, steady" },
+  "cinnamon": { kind: "Spicy, warm", smell: "Hot, sweet bark spice, warm and slightly fiery, like the steam rising from a cup of chai.", feel: "Warm, spicy, inviting" },
+  "cucumber": { kind: "Green, aquatic fresh", smell: "Cool cucumber water, green, clean and instantly refreshing, like a splash of cold water.", feel: "Cool, green, refreshing" },
+  "driftwood": { kind: "Woody, salty dry", smell: "Sun-and-sea weathered wood, dry, salty and airy, like wood washed up on a quiet beach.", feel: "Salty, dry, airy" },
+  "golden rum": { kind: "Boozy, warm", smell: "Amber rum in a glass, caramelised sugar and a warm alcoholic glow, with a little danger underneath.", feel: "Boozy, caramel, bold" },
+  "grapefruit": { kind: "Citrus, bitter fresh", smell: "Bitter-sweet grapefruit zest, sharp, sparkling and energising, the wake-up call of an opening.", feel: "Sharp, bitter, sparkling" },
+  "green apple": { kind: "Fruity, green crisp", smell: "A tart green-apple bite, sour-crisp, juicy and mouth-watering, freshness you can almost taste.", feel: "Tart, crisp, juicy" },
+  "grey amber": { kind: "Amber, mineral salty", smell: "Salt-kissed grey amber, dry, mineral and quietly sensual, like sea air resting on warm skin.", feel: "Salty, mineral, sensual" },
+  "incense": { kind: "Smoky, resinous", smell: "Dry, curling smoke, woody and slightly spicy, like incense rising in a quiet temple. It gives a perfume mystery and depth.", feel: "Dark, dry, mysterious" },
+  "jasmine": { kind: "White floral", smell: "Rich, creamy white flower with a sensual warmth, the classic flower of evening perfumes, soft but impossible to ignore.", feel: "Creamy, sensual, rich" },
+  "lavandin": { kind: "Aromatic, herbal floral", smell: "Lavender's bolder cousin, herbal, camphor-fresh purple flowers with a calm, confident edge.", feel: "Herbal, fresh, calm" },
+  "lemon": { kind: "Citrus, zesty", smell: "Fresh-squeezed lemon zest, bright, sour and instantly awake.", feel: "Bright, zesty, fresh" },
+  "lily of the valley": { kind: "Green floral", smell: "Fresh white bell flowers, dewy, green and spring-clean, the scent of a garden after rain.", feel: "Dewy, fresh, clean" },
+  "magnolia": { kind: "Floral, creamy citrus", smell: "Large, creamy magnolia petals with a lemony freshness, elegant and luminous.", feel: "Creamy, lemony, elegant" },
+  "muguet": { kind: "Green floral", smell: "Lily of the valley by its French name, dewy green-white bell flowers, spring-fresh and delicate.", feel: "Dewy, green, delicate" },
+  "musk": { kind: "Musky, soft", smell: "Warm, soft skin musk, the clean, lingering base that holds a perfume together for hours.", feel: "Warm, soft, lingering" },
+  "nutmeg": { kind: "Spicy, warm", smell: "Warm, woody spice, softer than cinnamon, with a cozy, nutty heat.", feel: "Warm, nutty, cozy" },
+  "oakmoss": { kind: "Mossy, green earthy", smell: "Damp forest floor, green, earthy moss with a vintage, inky depth.", feel: "Green, earthy, vintage" },
+  "orange blossom": { kind: "White floral", smell: "Sweet blossom from the orange tree, sunny, honeyed and softly powdery, like a spring morning.", feel: "Sunny, sweet, soft" },
+  "orange flower": { kind: "White floral", smell: "Luminous white blossom from the orange tree, honeyed, radiant and clean, like sunlight through petals.", feel: "Radiant, honeyed, clean" },
+  "oud wood": { kind: "Woody, deep", smell: "Deep, dark wood with a leathery, almost smoky richness. The most prized and dominant wood in perfumery, this is what makes a scent feel expensive.", feel: "Deep, rich, dominant" },
+  "papaya": { kind: "Fruity, tropical", smell: "Soft, mellow tropical fruit, creamy sweetness with a gentle green freshness.", feel: "Mellow, creamy, tropical" },
+  "patchouli": { kind: "Earthy, woody", smell: "Dark, earthy leaves with a cocoa-like, damp-wood depth. It is what gives a perfume its staying power and its trail.", feel: "Earthy, dark, grounding" },
+  "pear": { kind: "Fruity, green", smell: "Crisp, juicy pear with a soft green sweetness, fresh and light, never sugary.", feel: "Crisp, juicy, light" },
+  "pineapple": { kind: "Fruity, tropical", smell: "Ripe tropical pineapple, juicy, tangy and sun-sweet, an instant holiday in the opening.", feel: "Tropical, tangy, juicy" },
+  "plum": { kind: "Fruity, dark sweet", smell: "Ripe dark plum, juicy, jammy sweetness under a velvety skin.", feel: "Jammy, dark, juicy" },
+  "raspberry": { kind: "Fruity, red berry", smell: "Tart, juicy raspberry with a jammy sweetness, like biting into ripe berries. Bright and mouth-watering, it cuts through darker notes so they never feel heavy.", feel: "Bright, tart, juicy" },
+  "rose": { kind: "Floral, romantic", smell: "Velvety rose petals, rich, romantic and slightly honeyed. The most loved flower in perfumery.", feel: "Velvety, romantic, rich" },
+  "sandalwood": { kind: "Woody, creamy", smell: "Creamy, milky wood, smooth and meditative. The calmest, softest wood in perfumery.", feel: "Creamy, smooth, calm" },
+  "spicy rose": { kind: "Floral, spicy", smell: "Dark rose petals heated with spice, romantic on the surface, with fire underneath.", feel: "Dark, spicy, romantic" },
+  "strawberry": { kind: "Fruity, sweet berry", smell: "Ripe, sugary strawberry, soft, pink and playful, sweet rather than sour. It makes an opening feel instantly likeable.", feel: "Sweet, soft, playful" },
+  "sugared patchouli": { kind: "Earthy, sweet", smell: "Patchouli's earthy darkness dusted with sugar, deep and dark, but delicious.", feel: "Earthy, sweet, deep" },
+  "tonka": { kind: "Gourmand, almondy", smell: "Warm tonka bean, vanilla, almond and soft hay rolled into one cozy sweetness.", feel: "Cozy, almondy, warm" },
+  "tuberose": { kind: "White floral, creamy", smell: "Intensely creamy white flower, buttery, rich and glamorous, a true evening bloom.", feel: "Buttery, rich, glamorous" },
+  "vanilla": { kind: "Gourmand, sweet", smell: "Creamy vanilla pod, warm, edible sweetness that feels comforting and addictive up close.", feel: "Creamy, warm, addictive" },
+  "vanilla orchid": { kind: "Floral, gourmand", smell: "The vanilla flower itself, delicate, creamy petals with a soft, golden sweetness.", feel: "Delicate, creamy, golden" },
+  "violet": { kind: "Powdery floral", smell: "Soft, powdery purple petals with a green, slightly sweet delicacy, elegant and a little nostalgic.", feel: "Powdery, soft, elegant" },
+  "white amber": { kind: "Amber, clean warm", smell: "A pale amber glow, clean, soft warmth with a luminous, modern finish.", feel: "Luminous, soft, clean" },
+  "white musk": { kind: "Musky, clean", smell: "A soft, clean skin scent, like fresh cotton and warm skin after a shower. Quiet, comforting, close to the body.", feel: "Soft, clean, skin-like" },
+};
+export const split = (list: string) => list.split(',').map((n) => n.trim()).filter(Boolean).map((n) => n[0].toUpperCase() + n.slice(1));
+export const noteOf = (name: string): Note | undefined => NOTES[name.toLowerCase()];
+export const notePhoto = (name: string) => (noteOf(name) ? `/notes/${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.webp` : undefined);
+/** Expected hours on skin. */
+export const WEAR: Record<string, string> = { smoke: '8 to 12 hours', sakura: '7 to 10 hours', nightfall: '8 to 12 hours', glacier: '8 to 12 hours', 'golden-vanilla': '8 to 12 hours', 'oudh-e-wardat': '8 to 12 hours', 'apple-mist': '8 to 12 hours', hydrox: '8 to 12 hours' };

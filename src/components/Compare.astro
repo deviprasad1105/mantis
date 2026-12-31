@@ -1,0 +1,27 @@
+---
+import type { Product } from '../lib/shop';
+import { inr } from '../lib/shop';
+import { WEAR } from '../lib/notes';
+import { scentOf } from '../lib/scents';
+interface Props { items: Product[] }
+---
+<section class="compare" id="compare">
+  <header data-rv><h2>Compare the notes</h2><p class="dim">What you smell first, what follows, and what stays.</p></header>
+  <div class="scroll" role="region" aria-label="Fragrance comparison" tabindex="0" data-rv>
+    <table>
+      <thead><tr><th scope="col">Fragrance</th><th scope="col">Family</th><th scope="col">Top</th><th scope="col">Heart</th><th scope="col">Base</th><th scope="col">On skin*</th><th scope="col">50 ml</th></tr></thead>
+      <tbody>{Astro.props.items.map((p) => (
+        <tr style={`--juice:${scentOf(p.slug).juice}`}><th scope="row"><a href={`/fragrance/${p.slug}`}><i></i>{p.name}</a></th><td>{p.family}</td><td>{p.top}</td><td>{p.heart}</td><td>{p.base}</td><td>{WEAR[p.slug] ?? ''}</td><td class="num">{inr(p.price)}</td></tr>
+      ))}</tbody>
+    </table>
+  </div>
+  <p class="dim foot">* Expected times. Your skin, the weather and how much you spray will change them.</p>
+</section>
+<style>
+  .compare { padding-top: clamp(5rem, 10vw, 8rem); } header { display: grid; gap: .8rem; margin-bottom: 2.5rem; }
+  .foot { margin-top: 1rem; font-size: .9rem; } .scroll { overflow-x: auto; } table { width: 100%; min-width: 980px; border-collapse: collapse; text-align: left; }
+  th, td { padding: 1.05rem 1rem; border-bottom: 1px solid var(--line); font-weight: 400; } thead th { color: var(--gold); font-size: .9rem; font-weight: 500; border-color: var(--gold); }
+  tbody tr { transition: background .3s; } tbody tr:hover { background: color-mix(in srgb, var(--juice) 13%, transparent); }
+  tbody th { position: sticky; left: 0; background: var(--bg); } a { display: flex; align-items: center; gap: .8rem; font: 300 1.25rem/1.2 'Texturina Variable', serif; color: var(--hi); text-decoration: none; white-space: nowrap; } a:hover { text-decoration: underline; }
+  i { width: 10px; height: 10px; border-radius: 50%; background: var(--juice); box-shadow: 0 0 12px var(--juice); flex: none; } .num { color: var(--hi); }
+</style>

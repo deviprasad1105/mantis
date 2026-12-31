@@ -54,11 +54,14 @@ const path = Astro.url.pathname;
       <p class="end"><span>© {new Date().getFullYear()} Mantis Parfum</span><span>Owned by Vishal Singh</span></p>
     </footer>
     <dialog id="bag" aria-label="Your bag"><div class="head"><h2>Your bag</h2><button class="link" data-close-bag>Close</button></div><div data-bag><Bag /></div></dialog>
+    <div id="progress" aria-hidden="true"></div>
+    {!bare && path !== '/bag' && <a class:list={['fab', previewing && 'up']} href="/bag" data-open-bag>Bag <span class="num" data-count>{count}</span></a>}
     <p class="sr" role="status" data-live></p>
     {!bare && <canvas id="ambient" data-kind={theme.particle} aria-hidden="true"></canvas>}
     <script>
       import '../scripts/shop';
       import '../scripts/ambient';
+      import '../scripts/effects';
     </script>
   </body>
 </html>
@@ -84,6 +87,10 @@ const path = Astro.url.pathname;
   footer li a { text-decoration: none; display: inline-block; padding: .2rem 0; } footer li a:hover { color: var(--gold); text-decoration: underline; }
   .end { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .4rem 2rem; max-width: 1500px; margin: clamp(2.5rem, 4vw, 4rem) auto 0; padding-top: 1.4rem; border-top: 1px solid var(--line); color: var(--dim); font-size: .88rem; }
   @media (max-width: 1000px) { .cols { grid-template-columns: 1fr 1fr; } .house, .scents { grid-column: 1 / -1; } }
+  #progress { position: fixed; inset: 0 0 auto; height: 2px; z-index: 40; background: linear-gradient(90deg, var(--gold), var(--hi)); transform: scaleX(0); transform-origin: 0 0; pointer-events: none; }
+  .fab { position: fixed; right: clamp(1rem, 2vw, 1.8rem); bottom: 1.4rem; z-index: 30; display: flex; align-items: center; gap: .7rem; min-height: 48px; padding: 0 .7rem 0 1.2rem; border-radius: 3px; background: linear-gradient(100deg, var(--gold), var(--hi)); color: #14100a; font-weight: 600; font-size: .92rem; text-decoration: none; box-shadow: 0 12px 30px rgb(0 0 0 / .5); opacity: 0; visibility: hidden; translate: 0 16px; transition: opacity .3s, translate .4s cubic-bezier(.2, .8, .2, 1), visibility 0s .4s; }
+  .fab.on { opacity: 1; visibility: visible; translate: 0; transition-delay: 0s; } .fab.up { bottom: 4rem; }
+  .fab span { min-width: 28px; padding: .15rem .4rem; border-radius: 2px; background: #14100a; color: var(--hi); text-align: center; }
   #ambient { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 8; }
   dialog { margin: 0 0 0 auto; height: 100dvh; max-height: none; width: min(460px, 100%); max-width: none; border: 0; border-left: 1px solid var(--line); background: var(--bg); color: var(--ink); padding: 1.6rem; overflow-y: auto; overscroll-behavior: contain; }
   dialog[open] { animation: slide .35s cubic-bezier(.2, .8, .2, 1); }

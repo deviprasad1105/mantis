@@ -10,10 +10,21 @@ function sync(step: Element) {
 const syncAll = (r: ParentNode = document) => r.querySelectorAll('[data-step]').forEach(sync);
 syncAll();
 
+// Choosing a size updates the price, the most you can order, and the bottle on show.
+function resize(r: HTMLInputElement) {
+  const buy = r.closest('[data-buy]'); if (!buy) return;
+  buy.querySelector('[data-price]')!.textContent = r.dataset.cost!; buy.querySelector('[data-ml]')!.textContent = r.value;
+  r.closest('article')?.classList.toggle('small', +r.value < 50);
+  const step = buy.querySelector('[data-step]'), i = step?.querySelector('input');
+  if (step && i) { i.max = r.dataset.max!; i.value = String(Math.min(+i.value || 1, +i.max)); sync(step); }
+}
+const sizes = () => document.querySelectorAll<HTMLInputElement>('.sizes input:checked').forEach(resize);
+sizes(); addEventListener('pageshow', sizes); // the browser may restore an earlier choice
+
 function paint(html: string) {
   document.querySelectorAll('[data-bag]').forEach((b) => { b.innerHTML = html; syncAll(b); });
   const n = document.querySelector<HTMLElement>('[data-bag] .bag')?.dataset.count ?? '0';
-  document.querySelectorAll('header [data-count]').forEach((c) => (c.textContent = n));
+  document.querySelectorAll('header [data-count], .fab [data-count]').forEach((c) => (c.textContent = n));
 }
 async function send(form: HTMLFormElement, by?: HTMLElement | null) {
   const fd = new FormData(form, by as HTMLButtonElement | undefined);
@@ -44,6 +55,7 @@ document.addEventListener('click', (e) => {
 });
 document.addEventListener('change', (e) => {
   const i = e.target as HTMLInputElement, step = i.closest<HTMLElement>('[data-step]');
+  if (i.matches('.sizes input')) resize(i);
   if (!step) return;
   i.value = String(Math.max(+i.min, Math.min(+i.max, Math.round(+i.value) || 1)));
   sync(step);

@@ -27,8 +27,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: .6rem; min-height: 48px; padding: .75rem 1.6rem; border: 1px solid var(--gold); border-radius: 3px; background: transparent; color: var(--hi); font-weight: 500; font-size: .92rem; text-decoration: none; cursor: pointer; transition: background .25s, color .25s, border-color .25s; white-space: nowrap; }
 .btn:hover { background: color-mix(in srgb, var(--gold) 16%, transparent); }
-.btn.solid { background: linear-gradient(100deg, var(--gold), var(--hi) 55%, var(--gold)); background-size: 200% 100%; color: #14100a; border-color: transparent; font-weight: 600; transition: background-position .6s; }
-.btn.solid:hover { background-position: 100% 0; }
+.btn.solid { background: linear-gradient(100deg, var(--gold), var(--hi) 55%, var(--gold)); background-size: 200% 100%; color: #14100a; border-color: transparent; font-weight: 600; box-shadow: 0 8px 22px rgb(0 0 0 / .45), 0 2px 14px color-mix(in srgb, var(--gold) 24%, transparent); transition: background-position .6s, box-shadow .35s, translate .35s; }
+.btn.solid:hover { background-position: 100% 0; translate: 0 -2px; box-shadow: 0 16px 34px rgb(0 0 0 / .5), 0 6px 30px color-mix(in srgb, var(--gold) 48%, transparent); }
 .btn:disabled { opacity: .5; cursor: not-allowed; }
 .btn.wide { width: 100%; }
 .link { background: none; border: 0; padding: .4rem 0; color: var(--gold); text-decoration: underline; cursor: pointer; }
@@ -49,6 +49,22 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .step button:disabled { opacity: .35; cursor: default; }
 .step input { width: 2.4rem; height: 100%; border: 0; background: none; text-align: center; font-weight: 500; appearance: textfield; -moz-appearance: textfield; }
 .step input::-webkit-inner-spin-button { appearance: none; }
+
+[data-price] { font: inherit; } [data-ml] { font-style: normal; }
+
+/* Depth. Bottles throw a dark shadow plus a little of their own colour; panels lift off the page. */
+.shelf li img { filter: drop-shadow(0 16px 14px rgb(0 0 0 / .6)) drop-shadow(0 0 0 transparent); transition: transform .6s cubic-bezier(.2, .8, .2, 1), filter .6s; }
+.shelf li a:hover img, .shelf li a:focus-visible img { filter: drop-shadow(0 30px 20px rgb(0 0 0 / .7)) drop-shadow(0 0 22px var(--glow)); }
+.about .line img { filter: drop-shadow(0 -4px 16px rgb(0 0 0 / .65)); }
+.bottle-story .pic img { filter: drop-shadow(0 30px 40px rgb(0 0 0 / .7)); }
+.more > img { box-shadow: 0 34px 70px rgb(0 0 0 / .65), 0 0 60px color-mix(in srgb, var(--gold) 16%, transparent); }
+.ac article, .co aside, .filter, .compare .scroll { box-shadow: 0 22px 48px rgb(0 0 0 / .42), 0 2px 0 color-mix(in srgb, var(--hi) 7%, transparent) inset; }
+.vials { box-shadow: 0 14px 34px rgb(0 0 0 / .5); }
+.txt h2, .words h2, .all h2, .occasions h2, .compare h2 { text-shadow: 0 6px 26px rgb(0 0 0 / .7), 0 0 34px color-mix(in srgb, var(--gold) 26%, transparent); }
+#bag { box-shadow: -30px 0 80px rgb(0 0 0 / .65); }
+
+/* Waiting to ease in; set and removed by scripts/effects.ts */
+@media screen { .rv { opacity: 0; } }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }

@@ -1,32 +1,42 @@
 ---
 import { inr, MAX_QTY, priced } from '../lib/shop';
+import { offer } from '../lib/offer';
 import Stepper from './Stepper.astro';
-const bag = priced(Astro.locals.cart);
+const bag = priced(Astro.locals.cart, Astro.locals.coupon, Astro.locals.user?.id);
+const deal = offer(), short = deal.min - (bag.subtotal - bag.discount);
 ---
 <div class="bag" data-count={bag.count}>
   {bag.lines.length === 0 ? (
     <div class="empty"><p>Your bag is empty.</p><a class="btn" href="/fragrances">See all eight fragrances</a></div>
   ) : (
     <ul>
-      {bag.lines.map(({ p, qty, sum }) => (
+      {bag.lines.map(({ p, size, qty, sum }) => (
         <li>
           <a href={`/fragrance/${p.slug}`} tabindex="-1" aria-hidden="true"><img src={`/bottles/${p.slug}-sm.webp`} alt="" width="380" height="700" /></a>
           <div>
             <a class="name" href={`/fragrance/${p.slug}`}>{p.name}</a>
-            <span class="dim">50 ml, {inr(p.price)}</span>
+            <span class="dim">{size.ml} ml, {inr(size.price)}</span>
             <form method="post" action="/api/cart" data-cart>
-              <input type="hidden" name="slug" value={p.slug} /><input type="hidden" name="mode" value="set" />
-              <Stepper value={qty} max={Math.min(p.stock, MAX_QTY)} label={p.name} auto />
+              <input type="hidden" name="slug" value={p.slug} /><input type="hidden" name="size" value={size.ml} /><input type="hidden" name="mode" value="set" />
+              <Stepper value={qty} max={Math.min(size.stock, MAX_QTY)} label={`${p.name}, ${size.ml} ml`} auto />
               <noscript><button class="link">Update</button></noscript>
-              <button class="link" name="remove" value="1" aria-label={`Remove ${p.name}`}>Remove</button>
+              <button class="link" name="remove" value="1" aria-label={`Remove ${p.name}, ${size.ml} ml`}>Remove</button>
             </form>
           </div>
           <strong class="num">{inr(sum)}</strong>
         </li>
       ))}
     </ul>
+    <form method="post" action="/api/cart" data-cart class="coupon">
+      {bag.discount > 0 ? <><input type="hidden" name="coupon" value="" /><p><strong>{bag.coupon.code}</strong> applied</p><button class="link" name="drop" value="1">Remove</button></> : <>
+        <label for="bag-coupon" class="sr">Coupon code</label><input id="bag-coupon" name="coupon" value={bag.coupon.code} placeholder="Coupon code" autocomplete="off" maxlength="20" /><button class="btn">Apply</button>
+        {bag.coupon.problem && <p class="why" role="alert">{bag.coupon.problem}</p>}</>}
+    </form>
+    <div>{deal.percent > 0 && short > 0 && <p class="near">Add {inr(short)} more to get {deal.percent}% off your order.</p>}</div>
     <dl class="num">
       <div><dt>Subtotal</dt><dd>{inr(bag.subtotal)}</dd></div>
+      {bag.discount > 0 && <div class="off"><dt>Coupon {bag.coupon.code}</dt><dd>−{inr(bag.discount)}</dd></div>}
+      {bag.offer > 0 && <div class="off"><dt>{deal.percent}% off, automatic</dt><dd>−{inr(bag.offer)}</dd></div>}
       <div><dt>Shipping</dt><dd>{bag.shipping ? inr(bag.shipping) : 'Free'}</dd></div>
       <div class="total"><dt>Total</dt><dd>{inr(bag.total)}</dd></div>
     </dl>
@@ -43,6 +53,8 @@ const bag = priced(Astro.locals.cart);
   .bag .step { height: 40px; } .bag .step button { width: 38px; }
   .bag dl { margin: 0 0 1.4rem; display: grid; gap: .45rem; }
   .bag dl div { display: flex; justify-content: space-between; } .bag dd { margin: 0; }
+  .bag .coupon { margin: 0 0 1.4rem; gap: .7rem; } .bag .coupon input { flex: 1; min-width: 9rem; min-height: 48px; padding: .6rem .85rem; background: var(--up); border: 1px solid color-mix(in srgb, var(--dim) 55%, var(--bg)); border-radius: 3px; text-transform: uppercase; } .bag .coupon input::placeholder { text-transform: none; } .bag .coupon p { flex: 1; } .bag .coupon .why { flex: 1 1 100%; color: #ffc9c1; font-size: .9rem; } .bag .off { color: var(--hi); }
+  .bag .near { margin: 0 0 1.1rem; color: var(--hi); font-size: .92rem; }
   .bag .total { font-size: 1.2rem; font-weight: 600; color: var(--hi); padding-top: .6rem; }
   .bag .empty { display: grid; gap: 1.4rem; justify-items: start; padding: 2rem 0; }
   .bag.busy { opacity: .55; pointer-events: none; }

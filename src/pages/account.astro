@@ -16,7 +16,7 @@ const bottles = kept.reduce((n, o) => n + o.items.reduce((m, i) => m + i.qty, 0)
       {orders.map((o) => (
         <article>
           <div class="top"><h2>{day(o.created)}</h2><span class:list={['st', o.status]}>{o.status}</span><strong class="num">{inr(o.total)}</strong></div>
-          <ul>{o.items.map((i) => <li><img src={`/bottles/${i.slug}-sm.webp`} alt="" width="380" height="700" loading="lazy" /><span><a href={`/fragrance/${i.slug}`}>{i.name}</a><br /><span class="dim">{i.qty} × {inr(i.price)}</span></span></li>)}</ul>
+          <ul>{o.items.map((i) => <li><img src={`/bottles/${i.slug}-sm.webp`} alt="" width="380" height="700" loading="lazy" /><span><a href={`/fragrance/${i.slug}`}>{i.name}</a><br /><span class="dim">{i.ml} ml, {i.qty} × {inr(i.price)}</span></span></li>)}</ul>
           <div class="act"><a class="gold" href={`/order/${o.number}`}>Order {o.number}</a><form method="post" action="/api/cart" data-cart="add"><button class="btn" name="again" value={o.number}>Buy again</button></form></div>
         </article>
       ))}</>}

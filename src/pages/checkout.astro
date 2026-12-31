@@ -1,30 +1,40 @@
 ---
 import Base from '../layouts/Base.astro';
 import { randomUUID } from 'node:crypto';
-import { inr, placeOrder, priced, writeCart } from '../lib/shop';
+import { cleanCode } from '../lib/coupons';
+import { offer } from '../lib/offer';
+import { inr, placeOrder, priced, STATES, writeCart, writeCoupon } from '../lib/shop';
+import { storeWhatsApp } from '../lib/whatsapp';
 const { user, cart } = Astro.locals;
+let code = Astro.locals.coupon, told = '';
 if (!user) return Astro.redirect('/login?next=/checkout');
-const STATES = ['Andhra Pradesh','Arunachal Pradesh','Assam','Bihar','Chhattisgarh','Goa','Gujarat','Haryana','Himachal Pradesh','Jharkhand','Karnataka','Kerala','Madhya Pradesh','Maharashtra','Manipur','Meghalaya','Mizoram','Nagaland','Odisha','Punjab','Rajasthan','Sikkim','Tamil Nadu','Telangana','Tripura','Uttar Pradesh','Uttarakhand','West Bengal','Andaman and Nicobar Islands','Chandigarh','Dadra and Nagar Haveli and Daman and Diu','Delhi','Jammu and Kashmir','Ladakh','Lakshadweep','Puducherry'];
 let v = { name: user.name, phone: '', address: '', city: '', state: '', pincode: '' }, nonce: string = randomUUID(), error = '';
 if (Astro.request.method === 'POST') {
   const f = await Astro.request.formData(), g = (k: string, n: number) => String(f.get(k) ?? '').trim().slice(0, n);
   v = { name: g('name', 80), phone: g('phone', 20).replace(/[\s-]/g, ''), address: g('address', 300), city: g('city', 80), state: g('state', 60), pincode: g('pincode', 10).replace(/\s/g, '') };
   const sent = g('nonce', 60);
-  if (!v.name || !v.address || !v.city) error = 'Fill in your name, address and city.';
+  const typed = f.has('drop') ? '' : f.has('coupon') ? cleanCode(f.get('coupon')) : code;
+  const via = f.get('via') === 'whatsapp' && storeWhatsApp() ? 'whatsapp' : 'site';
+  if (/^[0-9a-f-]{36}$/.test(sent)) nonce = sent;
+  if (typed !== code || f.has('apply') || f.has('drop')) {
+    // A new coupon changes the total, so show it before anything is ordered.
+    code = typed; writeCoupon(Astro.cookies, code);
+    if (!f.has('apply') && !f.has('drop')) told = 'Your coupon changed the order. Check the total, then place it again.';
+  } else if (!v.name || !v.address || !v.city) error = 'Fill in your name, address and city.';
   else if (!/^(\+?91|0)?[6-9]\d{9}$/.test(v.phone)) error = 'Enter a 10-digit Indian mobile number.';
   else if (!/^[1-9]\d{5}$/.test(v.pincode)) error = 'Enter a 6-digit PIN code.';
   else if (!STATES.includes(v.state)) error = 'Choose your state.';
   else if (!/^[0-9a-f-]{36}$/.test(sent)) error = 'This page expired. Please place the order again.';
   else {
     try {
-      const no = placeOrder(user.id, sent, cart, v, Number(f.get('total')));
-      writeCart(Astro.cookies, {});
+      const no = placeOrder(user.id, sent, cart, v, Number(f.get('total')), code, via);
+      writeCart(Astro.cookies, {}); writeCoupon(Astro.cookies, '');
       return Astro.redirect(`/order/${no}?new`, 303);
     } catch (e) { error = (e as Error).message; }
   }
-  Astro.response.status = 400;
+  if (error) Astro.response.status = 400;
 }
-const bag = priced(cart);
+const bag = priced(cart, code, user.id);
 if (!bag.count && !error) return Astro.redirect('/bag');
 ---
 <Base title="Checkout | Mantis Parfum" bare>
@@ -32,6 +42,7 @@ if (!bag.count && !error) return Astro.redirect('/bag');
     <div>
       <h1>Checkout</h1>
       {error && <p class="note bad" role="alert">{error}</p>}
+      {told && <p class="note" role="status" style="margin-bottom:1.2rem">{told}</p>}
       <form method="post" class="form" id="co">
         <input type="hidden" name="nonce" value={nonce} /><input type="hidden" name="total" value={bag.total} />
         <div class="field"><label for="n">Full name</label><input id="n" name="name" autocomplete="name" required value={v.name} /></div>
@@ -44,11 +55,20 @@ if (!bag.count && !error) return Astro.redirect('/bag');
         <div class="field"><label for="st">State</label><select id="st" name="state" autocomplete="address-level1" required><option value="">Choose a state</option>{STATES.map((s) => <option selected={s === v.state}>{s}</option>)}</select></div>
         <p class="note"><strong>Cash on delivery.</strong> Pay the courier when your order arrives.</p>
         <button class="btn solid wide" disabled={!bag.count}>Place order, {inr(bag.total)}</button>
+        {storeWhatsApp() && <><button class="btn wide wa" name="via" value="whatsapp" disabled={!bag.count}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.2-4A8 8 0 1 1 8.3 18.9zM9 8.5c0 3.5 3 6.5 6.5 6.5l1-1.800-2-1-1 .9a5 5 0 0 1-2.6-2.6l.9-1-1-2z" /></svg>Order on WhatsApp</button><small class="dim">We save your order, then you send us the ready-written message on WhatsApp.</small></>}
       </form>
     </div>
     <aside>
       <h2>Your order</h2>
-      <ul>{bag.lines.map(({ p, qty, sum }) => <li><img src={`/bottles/${p.slug}-sm.webp`} alt="" width="380" height="700" /><span>{p.name}<br /><span class="dim">{qty} × {inr(p.price)}</span></span><span class="num">{inr(sum)}</span></li>)}</ul>
+      <ul>{bag.lines.map(({ p, size, qty, sum }) => <li><img src={`/bottles/${p.slug}-sm.webp`} alt="" width="380" height="700" /><span>{p.name}<br /><span class="dim">{size.ml} ml, {qty} × {inr(size.price)}</span></span><span class="num">{inr(sum)}</span></li>)}</ul>
+      <div class="cp">
+        {bag.discount > 0 ? <><span><strong>{bag.coupon.code}</strong> applied</span><input type="hidden" name="coupon" form="co" value={bag.coupon.code} /><button class="link" form="co" name="drop" value="1" formnovalidate>Remove</button></> : <>
+          <label for="cp" class="sr">Coupon code</label><input id="cp" name="coupon" form="co" value={bag.coupon.code} placeholder="Coupon code" autocomplete="off" maxlength="20" /><button class="btn" form="co" name="apply" value="1" formnovalidate>Apply</button></>}
+        {bag.coupon.problem && <small role="alert">{bag.coupon.problem}</small>}
+      </div>
+      {bag.discount + bag.offer > 0 && <p><span>Subtotal</span><span>{inr(bag.subtotal)}</span></p>}
+      {bag.discount > 0 && <p class="off"><span>Coupon {bag.coupon.code}</span><span>−{inr(bag.discount)}</span></p>}
+      {bag.offer > 0 && <p class="off"><span>{offer().percent}% off, automatic</span><span>−{inr(bag.offer)}</span></p>}
       <p><span>Shipping</span><span>{bag.shipping ? inr(bag.shipping) : 'Free'}</span></p><p class="t num"><span>Total</span><span>{inr(bag.total)}</span></p>
       <a href="/bag" class="gold">Change your bag</a>
     </aside>
@@ -59,8 +79,11 @@ if (!bag.count && !error) return Astro.redirect('/bag');
   .two { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
   aside { border: 1px solid var(--line); background: var(--up); padding: 1.8rem; border-radius: 3px; position: sticky; top: 1.5rem; }
   ul { list-style: none; padding: 0; margin: 1rem 0; } li { display: grid; grid-template-columns: 44px 1fr auto; gap: 1rem; align-items: center; padding: .8rem 0; border-bottom: 1px solid var(--line); } li img { width: 44px; height: auto; }
+  .cp { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; justify-content: space-between; margin-bottom: 1rem; } .cp input { flex: 1; min-width: 0; min-height: 48px; padding: .6rem .85rem; background: var(--bg); border: 1px solid color-mix(in srgb, var(--dim) 55%, var(--bg)); border-radius: 3px; text-transform: uppercase; } .cp input::placeholder { text-transform: none; } .cp small { flex: 1 1 100%; color: #ffc9c1; } .off { color: var(--hi); }
+  .wa { border-color: #2fae62; color: #a6efc0; } .wa:hover { background: rgb(47 174 98 / .16); } .wa svg { width: 22px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; }
   aside p { display: flex; justify-content: space-between; padding: .25rem 0; } .t { font-weight: 600; font-size: 1.2rem; color: var(--hi); margin-bottom: 1rem; }
   @media (max-width: 860px) { .co { grid-template-columns: 1fr; } aside { position: static; order: -1; } }
 </style>
-<script>document.querySelector('#co')?.addEventListener('submit', (e) => { const b = (e.target as HTMLElement).querySelector('button')!; setTimeout(() => (b.disabled = true)); });
+<script>document.querySelector('#co')?.addEventListener('submit', (e) => { const b = (e.target as HTMLElement).querySelectorAll('button'); setTimeout(() => b.forEach((x) => (x.disabled = true))); });
+document.querySelector('#cp')?.addEventListener('keydown', (e) => { if ((e as KeyboardEvent).key === 'Enter') { e.preventDefault(); document.querySelector<HTMLElement>('[name=apply]')!.click(); } });
 addEventListener('pageshow', (e) => { if (e.persisted) location.reload(); });</script>
