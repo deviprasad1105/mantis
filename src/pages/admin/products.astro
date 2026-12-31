@@ -1,8 +1,8 @@
 ---
 import Admin from '../../layouts/Admin.astro';
 import { db, setSetting } from '../../lib/db';
-import { inr, products, shippingFee } from '../../lib/shop';
-let error = '';
+import { extraSizes, inr, MAIN_ML, products, shippingFee } from '../../lib/shop';
+let error = '', open = '';
 if (Astro.request.method === 'POST') {
   const f = await Astro.request.formData(), t = (k: string, n = 80) => String(f.get(k) ?? '').trim().slice(0, n);
   const money = (k: string) => (/^\d{1,7}(\.\d{1,2})?$/.test(t(k)) ? Math.round(Number(t(k)) * 100) : NaN);
@@ -10,6 +10,22 @@ if (Astro.request.method === 'POST') {
     const s = money('shipping');
     if (Number.isNaN(s)) error = 'Enter the shipping fee in rupees, for example 79.';
     else { setSetting('shipping', String(s)); return Astro.redirect('/admin/products?saved', 303); }
+  } else if (f.has('ml')) {
+    const slug = t('slug'), ml = /^\d{1,4}$/.test(t('ml')) ? Number(t('ml')) : 0, price = money('price'), stock = /^\d{1,6}$/.test(t('stock')) ? Number(t('stock')) : NaN;
+    const known = db.prepare('SELECT 1 FROM sizes WHERE slug=? AND ml=?').get(slug, ml), back = `/admin/products?saved#${encodeURIComponent(slug)}`;
+    if (f.has('delete')) { db.prepare('DELETE FROM sizes WHERE slug=? AND ml=?').run(slug, ml); return Astro.redirect(back, 303); }
+    if (!db.prepare('SELECT 1 FROM products WHERE slug=?').get(slug)) error = 'That fragrance does not exist.';
+    else if (ml < 1 || ml > 1000) error = 'Enter the size in ml, from 1 to 1000.';
+    else if (ml === MAIN_ML) error = `${MAIN_ML} ml is the main bottle. Change its price and stock in the form above the sizes.`;
+    else if (f.has('new') && known) error = `This fragrance already has a ${ml} ml size. Edit it in the list instead.`;
+    else if (!f.has('new') && !known) error = 'That size no longer exists.';
+    else if (Number.isNaN(price) || price < 100) error = 'Enter a price in rupees, for example 499.';
+    else if (Number.isNaN(stock)) error = 'Stock must be a whole number, 0 or more.';
+    else {
+      db.prepare('INSERT INTO sizes(slug,ml,price,stock,visible) VALUES(?,?,?,?,?) ON CONFLICT(slug,ml) DO UPDATE SET price=excluded.price,stock=excluded.stock,visible=excluded.visible').run(slug, ml, price, stock, f.has('visible') ? 1 : 0);
+      return Astro.redirect(back, 303);
+    }
+    open = slug;
   } else {
     const price = money('price'), stock = /^\d{1,6}$/.test(t('stock')) ? Number(t('stock')) : NaN;
     const text = { name: t('name'), family: t('family'), tagline: t('tagline', 120), story: t('story', 600), top: t('top'), heart: t('heart'), base: t('base') };
@@ -31,26 +47,42 @@ const F = [['name', 'Name'], ['family', 'Scent family'], ['tagline', 'Tagline'],
   {error && <p class="note bad" role="alert">Not saved. {error}</p>}
   <form method="post" class="ship"><div class="field"><label for="shipping">Shipping fee per order (₹, 0 for free)</label><input id="shipping" name="shipping" inputmode="decimal" value={shippingFee() / 100} /></div><button class="btn">Save shipping</button></form>
   {products(true).map((p) => (
-    <details id={p.slug}>
-      <summary><img src={`/bottles/${p.slug}-sm.webp`} alt="" width="380" height="700" /><strong>{p.name}</strong><span class="num">{inr(p.price)}</span><span class={p.stock <= 5 ? 'low num' : 'num'}>{p.stock} in stock</span><span class="dim">{p.visible ? 'On sale' : 'Hidden'}</span></summary>
+    <details id={p.slug} open={open === p.slug}>
+      <summary><img src={`/bottles/${p.slug}-sm.webp`} alt="" width="380" height="700" /><strong>{p.name}</strong><span class="num">{inr(p.price)}</span><span class={p.stock <= 5 ? 'low num' : 'num'}>{p.stock} in stock{extraSizes(p.slug, true).length > 0 && <small class="dim">Also {extraSizes(p.slug, true).map((s) => s.ml).join(', ')} ml</small>}</span><span class="dim">{p.visible ? 'On sale' : 'Hidden'}</span></summary>
       <form method="post" class="form">
         <input type="hidden" name="slug" value={p.slug} />
         <div class="cols">
-          <div class="field"><label for={`${p.slug}-price`}>Price (₹)</label><input id={`${p.slug}-price`} name="price" inputmode="decimal" required value={p.price / 100} /></div>
-          <div class="field"><label for={`${p.slug}-stock`}>Bottles in stock</label><input id={`${p.slug}-stock`} name="stock" type="number" min="0" required value={p.stock} /></div>
+          <div class="field"><label for={`${p.slug}-price`}>Price of {MAIN_ML} ml (₹)</label><input id={`${p.slug}-price`} name="price" inputmode="decimal" required value={p.price / 100} /></div>
+          <div class="field"><label for={`${p.slug}-stock`}>{MAIN_ML} ml bottles in stock</label><input id={`${p.slug}-stock`} name="stock" type="number" min="0" required value={p.stock} /></div>
           <label class="ck"><input type="checkbox" name="visible" checked={!!p.visible} /> Show in the shop</label>
           {F.map(([k, l]) => <div class="field"><label for={`${p.slug}-${k}`}>{l}</label><input id={`${p.slug}-${k}`} name={k} required value={p[k]} /></div>)}
         </div>
         <div class="field"><label for={`${p.slug}-story`}>Description</label><textarea id={`${p.slug}-story`} name="story" rows="3" maxlength="600" required>{p.story}</textarea></div>
         <button class="btn solid" style="justify-self:start">Save {p.name}</button>
       </form>
+      <section class="sz" aria-label={`Other sizes of ${p.name}`}>
+        <h2>Other sizes</h2>
+        <p class="dim">Customers choose between these and the {MAIN_ML} ml bottle.</p>
+        {[...extraSizes(p.slug, true), null].map((s) => { const id = `${p.slug}-${s?.ml ?? 'new'}`; return (
+          <form method="post">
+            <input type="hidden" name="slug" value={p.slug} />
+            {s ? <><input type="hidden" name="ml" value={s.ml} /><strong>{s.ml} ml</strong></> : <><input type="hidden" name="new" value="1" /><div class="field"><label for={`${id}-ml`}>New size (ml)</label><input id={`${id}-ml`} name="ml" inputmode="numeric" required placeholder="10" /></div></>}
+            <div class="field"><label for={`${id}-price`}>Price (₹)</label><input id={`${id}-price`} name="price" inputmode="decimal" required value={s ? s.price / 100 : ''} placeholder="499" /></div>
+            <div class="field"><label for={`${id}-stock`}>In stock</label><input id={`${id}-stock`} name="stock" type="number" min="0" required value={s?.stock ?? ''} placeholder="25" /></div>
+            <label class="ck"><input type="checkbox" name="visible" checked={s ? !!s.visible : true} /> Show in the shop</label>
+            <div class="do"><button class="btn">{s ? 'Save' : 'Add size'}</button>{s && <button class="link" name="delete" value="1" formnovalidate>Delete</button>}</div>
+          </form>
+        ); })}
+      </section>
     </details>
   ))}
 </Admin>
-<script>const d = location.hash && document.getElementById(location.hash.slice(1)); if (d instanceof HTMLDetailsElement) d.open = true;</script>
+<script>const d = location.hash && document.getElementById(location.hash.slice(1)); if (d instanceof HTMLDetailsElement) d.open = true;
+document.querySelectorAll<HTMLElement>('.sz [name=delete]').forEach((b) => b.addEventListener('click', (e) => { if (!confirm('Delete this size? Past orders keep their record of it.')) e.preventDefault(); }));</script>
 <style>
   h1 { font-size: 2.6rem; margin-bottom: 1.8rem; } .note { margin-bottom: 1.5rem; } .ship { display: flex; gap: 1rem; align-items: end; flex-wrap: wrap; margin-bottom: 2.5rem; }
   details { border-top: 1px solid var(--line); } summary { display: grid; grid-template-columns: 34px 1.5fr 1fr 1fr 5rem; gap: 1.3rem; align-items: center; padding: .9rem 0; cursor: pointer; } summary:hover strong { color: var(--gold); } summary img { width: 34px; height: auto; } summary strong { font: 300 1.3rem 'Texturina Variable', serif; } .low { color: #ff9d8c; }
-  details form { padding: 1rem 0 2.5rem; } .cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.1rem; } .ck { display: flex; gap: .7rem; align-items: center; align-self: end; min-height: 48px; } .ck input { width: 20px; height: 20px; accent-color: var(--gold); }
-  @media (max-width: 760px) { .cols { grid-template-columns: 1fr; } summary { grid-template-columns: 34px 1fr auto; } summary > :nth-child(4) { grid-column: 2; } summary > :nth-child(5) { display: none; } }
+  summary small { display: block; } details > form { padding: 1rem 0 2.5rem; } .sz { padding: 0 0 2.5rem; } .sz h2 { font-size: 1.5rem; margin-bottom: .3rem; } .sz form { display: grid; grid-template-columns: 1fr 1fr 1fr 1.2fr 1.1fr; gap: 1.1rem; align-items: end; padding: 1rem 0; border-bottom: 1px solid var(--line); } .sz strong { align-self: center; font: 300 1.3rem 'Texturina Variable', serif; color: var(--hi); } .do { display: flex; gap: 1rem; align-items: center; }
+  .cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.1rem; } .ck { display: flex; gap: .7rem; align-items: center; align-self: end; min-height: 48px; } .ck input { width: 20px; height: 20px; accent-color: var(--gold); }
+  @media (max-width: 760px) { .sz form { grid-template-columns: 1fr 1fr; } .cols { grid-template-columns: 1fr; } summary { grid-template-columns: 34px 1fr auto; } summary > :nth-child(4) { grid-column: 2; } summary > :nth-child(5) { display: none; } }
 </style>

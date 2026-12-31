@@ -1,11 +1,13 @@
 ---
 import Base from '../layouts/Base.astro';
+import Compare from '../components/Compare.astro';
 import Shelf from '../components/Shelf.astro';
-import { products } from '../lib/shop';
-const items = products();
+import { MAIN_ML, otherSizes, products } from '../lib/shop';
+const items = products(), mls = [...otherSizes(), MAIN_ML].sort((a, b) => a - b);
 ---
-<Base title="Fragrances | Mantis Parfum" description="All Mantis extraits de parfum, 50 ml each.">
-  <div class="wrap page"><header><h1>Fragrances</h1><p class="dim">Extrait de parfum, 50 ml each.</p></header>
-  {items.length ? <Shelf items={items} /> : <p>Nothing on the shelf right now. Please check back soon.</p>}</div>
+<Base title="Fragrances | Mantis Parfum" description={`All Mantis extraits de parfum, ${mls.join(', ')} ml.`}>
+  <div class="wrap page"><header><h1>Fragrances</h1><p class="dim">Extrait de parfum, {mls.length > 1 ? `in ${mls.slice(0, -1).join(', ')} and ${mls.at(-1)} ml` : '50 ml each'}.</p></header>
+  {items.length ? <Shelf items={items} /> : <p>Nothing on the shelf right now. Please check back soon.</p>}
+  {items.length > 1 && <Compare items={items} />}</div>
 </Base>
 <style>header { margin-bottom: 4rem; display: grid; gap: .8rem; }</style>

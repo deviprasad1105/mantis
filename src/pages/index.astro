@@ -1,21 +1,32 @@
 ---
 import Base from '../layouts/Base.astro';
 import Hero from '../components/Hero.astro';
+import Assurance from '../components/Assurance.astro';
+import Discovery from '../components/Discovery.astro';
+import Facts from '../components/Facts.astro';
+import Marquee from '../components/Marquee.astro';
+import Occasions from '../components/Occasions.astro';
+import Opening from '../components/Opening.astro';
 import Shelf from '../components/Shelf.astro';
 import About from '../components/About.astro';
 import Logo from '../components/Logo.astro';
-import { products } from '../lib/shop';
-const all = products();
+import { otherSizes, products } from '../lib/shop';
+const all = products(), others = otherSizes();
 // Open on the season's lead fragrance; the rest keep their order.
 const first = Math.max(0, all.findIndex((p) => p.slug === Astro.locals.theme.lead));
 const items = [...all.slice(first), ...all.slice(0, first)];
 ---
 <Base title="Mantis Parfum: eight extraits in black and gold" home>
   {items.length > 0 && <Hero items={items} />}
+  <Marquee />
+  <Facts count={all.length} />
+  <Occasions items={all} />
+  {items.length > 0 && <Opening items={all} first={items[0].slug} />}
   <section class="wrap all" id="fragrances">
     <header><h2>All eight, side by side</h2><p class="dim">Same bottle, same strength. The colour in the glass tells you which is which.</p></header>
     <Shelf items={all} />
   </section>
+  <Discovery />
   <section class="bottle-story" id="bottle">
     <div class="pic"><img src="/bottles/nightfall.webp" alt="The horned black cap and gold-foil label of a Mantis bottle" width="760" height="1400" loading="lazy" /></div>
     <div class="txt">
@@ -24,12 +35,13 @@ const items = [...all.slice(first), ...all.slice(0, first)];
       <p>Two raised horns and a round black eye between them. It is the first thing you touch, and the reason you can find it on a crowded shelf in the dark.</p>
       <dl>
         <div><dt>Extrait de parfum</dt><dd>The strongest concentration perfume is sold in.</dd></div>
-        <div><dt>50 ml, 1.69 fl oz</dt><dd>One size, in clear glass.</dd></div>
+        <div><dt>50 ml, 1.69 fl oz</dt><dd>{others.length ? `In clear glass. Selected fragrances also come in ${others.join(', ')} ml.` : 'One size, in clear glass.'}</dd></div>
         <div><dt>Made in India</dt><dd>Says so on every label, in gold.</dd></div>
       </dl>
       <a class="btn" href="/fragrances">Choose your fragrance</a>
     </div>
   </section>
+  <Assurance items={all} />
   <About items={all} />
 </Base>
 <style>

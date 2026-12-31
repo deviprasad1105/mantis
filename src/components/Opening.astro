@@ -1,0 +1,87 @@
+---
+// A pinned stage: as the page scrolls, the bottle gives up its notes, top to base.
+import type { Product } from '../lib/shop';
+import { inr, MAIN_ML, sizesOf } from '../lib/shop';
+import { scentOf } from '../lib/scents';
+import { noteArt } from '../lib/moments';
+import { notePhoto, split } from '../lib/notes';
+interface Props { items: Product[]; first?: string }
+const { items } = Astro.props;
+const many = items.length > 1;
+const at = Math.max(0, items.findIndex((p) => p.slug === Astro.props.first));
+const PHASES = [['top', 'First, on the skin', .06], ['heart', 'Then, at the heart', .36], ['base', 'Last, and longest', .64]] as const;
+const SLOTS = [[1, -31], [-1, -19], [1, 13], [-1, 25], [1, 50], [-1, -52]];
+const notes = (p: Product) => PHASES.flatMap(([k, , t], ph) => split(p[k]).slice(0, 2).map((name, j) => ({ name, ph, t: t + j * .1 })))
+  .slice(0, SLOTS.length).map((n, i) => ({ ...n, x: SLOTS[i][0], y: SLOTS[i][1], photo: notePhoto(n.name), art: noteArt(n.name) }));
+---
+<section class="opening" id="open" aria-label={many ? 'Watch a bottle open' : `Inside ${items[0].name}`} style={`--glow:${scentOf(items[at].slug).glow};--juice:${scentOf(items[at].slug).juice}`}>
+  <div class="pin">
+    <canvas aria-hidden="true"></canvas>
+    <header><h2>{many ? 'Watch it open' : `Inside ${items[0].name}`}</h2>
+      {many && <div class="names" role="group" aria-label="Choose a fragrance">{items.map((p, i) => <button data-pick={i} aria-pressed={i === at ? 'true' : 'false'}>{p.name}</button>)}</div>}
+    </header>
+    <div class="worlds">
+      {items.map((p, i) => (
+        <article class:list={['world', i === at && 'on']} inert={i !== at} data-slug={p.slug} data-name={p.name} data-glow={scentOf(p.slug).glow} data-juice={scentOf(p.slug).juice}>
+          {many && <div class="big" aria-hidden="true"><span style={`--n:${p.name.length}`}>{p.name}</span></div>}
+          <div class="scene">
+            <div class="turn"><img src={`/bottles/${p.slug}-sm.webp`} alt={`${p.name} bottle`} width="380" height="700" loading="lazy" draggable="false" /><i class="shine" style={`--cut:url(/bottles/${p.slug}-sm.webp)`}></i></div>
+            <ul aria-label={`Notes in ${p.name}`}>
+              {notes(p).map((n) => (
+                <li style={`--t:${n.t};--x:${n.x};--y:${n.y}`}>
+                  <span class:list={['orb', !n.art && !n.photo && 'drop']}>{n.photo ? <img class="photo" src={n.photo} alt="" loading="lazy" draggable="false" /> : n.art && <img src={`/elements/${n.art}.webp`} alt="" loading="lazy" draggable="false" />}</span>
+                  <strong>{n.name}</strong><small>{['Top', 'Heart', 'Base'][n.ph]}</small>
+                </li>
+              ))}
+            </ul>
+          </div>
+          {many && <div class="act"><a class="btn" href={`/fragrance/${p.slug}`}>Discover {p.name}</a>
+            {p.stock > 0 ? <form method="post" action="/api/cart" data-cart="add"><input type="hidden" name="slug" value={p.slug} /><input type="hidden" name="qty" value="1" /><button class="btn solid">{sizesOf(p).length > 1 ? `Add ${MAIN_ML} ml` : 'Add to bag'}, {inr(p.price)}</button></form> : <span class="dim">Sold out for now.</span>}</div>}
+        </article>
+      ))}
+    </div>
+    <div class="phases">{PHASES.map(([, label, t], i) => <button data-phase={i} data-t={t}>{label}</button>)}<i></i></div>
+  </div>
+</section>
+<script>import '../scripts/opening';</script>
+<style>
+  .opening { position: relative; --open: 1; --turn: 0; background: var(--bg); }
+  .pin { position: relative; isolation: isolate; overflow: hidden; min-height: 100svh; display: grid; grid-template-rows: auto 1fr auto; padding: 2rem 1.25rem 1.6rem; }
+  .pin::before { content: ''; position: absolute; inset: 0; z-index: -2; background: radial-gradient(46% 48% at 50% 54%, var(--glow), transparent); opacity: calc(.35 + var(--open) * .5); }
+  @media (scripting: enabled) and (prefers-reduced-motion: no-preference) { .opening { height: 290svh; --open: 0; } .pin { position: sticky; top: 0; height: 100svh; min-height: 0; } }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 3; pointer-events: none; }
+  header { text-align: center; display: grid; gap: 1rem; justify-items: center; }
+  h2 { background: linear-gradient(100deg, var(--gold), var(--hi) 45%, var(--gold) 80%); -webkit-background-clip: text; background-clip: text; color: transparent; padding-bottom: .1em; }
+  .names { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 1.6rem; }
+  .names button, .phases button { background: none; border: 0; cursor: pointer; min-height: 44px; padding: 0; font-size: .92rem; color: var(--dim); transition: color .3s; }
+  .names button { border-bottom: 1px solid transparent; } .names button:hover, .phases button:hover { color: var(--hi); } .names [aria-pressed='true'] { color: var(--hi); border-color: var(--gold); }
+  .worlds { display: grid; min-height: 0; }
+  .world { grid-area: 1 / 1; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; visibility: hidden; opacity: 0; transition: opacity .45s, visibility 0s .45s; }
+  .world.on { visibility: visible; opacity: 1; transition-delay: 0s; }
+  .big { position: absolute; inset: 0; display: grid; place-items: center; z-index: -1; pointer-events: none; }
+  .big span { font: 300 min(26vw, 140vw / var(--n)) / 1 'Texturina Variable', serif; white-space: nowrap; color: transparent; -webkit-text-stroke: 1px color-mix(in srgb, var(--hi) 20%, transparent); translate: calc((.5 - var(--open)) * 7vw); }
+  .scene { --h: min(56svh, 600px); position: relative; min-height: var(--h); height: 100%; perspective: 1100px; }
+  .turn { position: absolute; left: 50%; top: 50%; height: var(--h); aspect-ratio: 380 / 700; translate: -50% -50%; transform: rotateY(calc(var(--turn) * 1deg)) scale(calc(.94 + var(--open) * .06)); cursor: grab; touch-action: pan-y; filter: drop-shadow(0 24px 28px rgb(0 0 0 / .6)) drop-shadow(0 0 calc(16px + var(--open) * 34px) color-mix(in srgb, var(--juice) 42%, transparent)); }
+  .turn:active { cursor: grabbing; } .turn.back { transition: transform .9s cubic-bezier(.2, .8, .2, 1); }
+  .turn img { width: 100%; height: 100%; user-select: none; }
+  .shine { position: absolute; inset: 0; pointer-events: none; -webkit-mask: var(--cut) 0 0 / 100% 100%; mask: var(--cut) 0 0 / 100% 100%; background: linear-gradient(112deg, transparent 46%, color-mix(in srgb, var(--hi) 26%, transparent) 50%, transparent 54%) no-repeat; background-size: 260% 100%; background-position: calc(100% - var(--open) * 100% + var(--turn) * 1%) 0; }
+  ul { list-style: none; margin: 0; padding: 0; }
+  li { --k: clamp(0, (var(--open) - var(--t)) * 6, 1); --reach: min(35vw, 330px); position: absolute; left: 50%; top: 50%; width: 8.5rem; margin-left: -4.25rem; display: grid; justify-items: center; text-align: center; pointer-events: none; opacity: var(--k); transform: translate(calc(var(--x) * var(--reach) * var(--k)), calc(-50% + var(--y) * var(--h) / 100 * var(--k))) scale(calc(.4 + var(--k) * .6)); }
+  .orb { width: clamp(68px, 8vw, 108px); aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; border: 1px solid color-mix(in srgb, var(--gold) 65%, transparent); background: radial-gradient(circle at 38% 30%, color-mix(in srgb, var(--juice) 30%, transparent), rgb(0 0 0 / .6) 72%); box-shadow: 0 12px 30px rgb(0 0 0 / .5), 0 0 26px color-mix(in srgb, var(--juice) 28%, transparent); animation: sway 5s ease-in-out calc(var(--t) * -9s) infinite alternate; }
+  .orb img { width: 74%; height: 74%; object-fit: contain; }
+  .orb .photo { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+  .drop::before { content: ''; width: 36%; aspect-ratio: 1; border-radius: 0 58% 58% 58%; rotate: 45deg; background: radial-gradient(circle at 62% 66%, #fff9, transparent 26%), linear-gradient(135deg, var(--hi), var(--juice) 65%); }
+  li strong { margin-top: .55rem; font: 300 1.12rem/1.2 'Texturina Variable', serif; color: #fff6e0; text-shadow: 0 0 10px #000, 0 0 3px #000; } li small { color: var(--hi); font-size: .82rem; text-shadow: 0 0 8px #000; }
+  @keyframes sway { from { translate: 0 -5px; } to { translate: 0 6px; } }
+  .act { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .7rem; padding: .8rem 0 .4rem; position: relative; z-index: 4; }
+  .phases { position: relative; width: min(620px, 100%); margin-inline: auto; display: grid; grid-template-columns: repeat(3, 1fr); z-index: 4; }
+  .phases::before, .phases i { content: ''; position: absolute; inset: 0 0 auto; height: 2px; background: color-mix(in srgb, var(--gold) 22%, transparent); }
+  .phases i { background: linear-gradient(90deg, var(--gold), var(--hi)); transform-origin: 0 0; transform: scaleX(var(--open)); }
+  .phases .now { color: var(--hi); }
+  @media (max-width: 860px) {
+    .pin { padding: 1.2rem 1rem 1rem; } header { gap: .4rem; }
+    .names { flex-wrap: nowrap; justify-content: start; overflow-x: auto; max-width: calc(100vw - 2rem); gap: 1.3rem; scrollbar-width: none; } .names button { white-space: nowrap; flex: none; }
+    .scene { --h: min(46svh, 440px); } li { --reach: 33vw; width: 6.6rem; margin-left: -3.3rem; } li strong { font-size: 1rem; }
+    .act .btn { padding-inline: 1rem; font-size: .86rem; } .phases button { font-size: .8rem; }
+  }
+</style>

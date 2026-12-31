@@ -1,7 +1,7 @@
 import { defineMiddleware } from 'astro:middleware';
 import { currentUser } from './lib/auth';
 import { getSetting } from './lib/db';
-import { readCart } from './lib/shop';
+import { readCart, readCoupon } from './lib/shop';
 import { themeOf, THEMES } from './lib/themes';
 
 export const onRequest = defineMiddleware(async (ctx, next) => {
@@ -14,6 +14,7 @@ export const onRequest = defineMiddleware(async (ctx, next) => {
   }
   locals.user = currentUser(cookies);
   locals.cart = readCart(cookies);
+  locals.coupon = readCoupon(cookies);
   const admin = locals.user?.role === 'admin';
   const preview = admin ? themeOf(url.searchParams.get('preview')) : undefined;
   locals.previewing = !!preview;

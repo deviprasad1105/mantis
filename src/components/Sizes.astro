@@ -1,0 +1,19 @@
+---
+// Size buttons for a buy form. Shown only when a fragrance comes in more than one size; scripts/shop.ts keeps the price in step.
+import { firstSize, inr, MAX_QTY, sizesOf, type Product } from '../lib/shop';
+interface Props { p: Product }
+const { p } = Astro.props, sizes = sizesOf(p), start = firstSize(p);
+---
+{sizes.length > 1 && (
+  <fieldset class="sizes"><legend class="sr">Size of {p.name}</legend>
+    {sizes.map((s) => <label><input type="radio" name="size" value={s.ml} checked={s.ml === start.ml} disabled={s.stock < 1} data-cost={inr(s.price)} data-max={Math.min(s.stock, MAX_QTY)} /><span><b>{s.ml} ml</b><small class="num">{s.stock > 0 ? inr(s.price) : 'Sold out'}</small></span></label>)}
+  </fieldset>
+)}
+<style is:global>
+  .sizes { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: .6rem; border: 0; margin: 0; padding: 0; min-width: 0; }
+  .sizes label { position: relative; flex: 1 1 5.2rem; cursor: pointer; } .sizes input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+  .sizes span { display: grid; text-align: center; padding: .5rem .6rem; border: 1px solid color-mix(in srgb, var(--hi) 34%, transparent); border-radius: 3px; background: rgb(0 0 0 / .32); transition: border-color .25s, background .25s, box-shadow .25s; }
+  .sizes b { font-weight: 600; font-size: .95rem; } .sizes small { font-size: .82rem; opacity: .85; }
+  .sizes label:hover span { border-color: var(--hi); } .sizes input:checked + span { border-color: var(--hi); background: color-mix(in srgb, var(--gold) 24%, rgb(0 0 0 / .4)); color: var(--hi); box-shadow: 0 6px 20px color-mix(in srgb, var(--gold) 26%, transparent); }
+  .sizes input:focus-visible + span { outline: 2px solid var(--hi); outline-offset: 3px; } .sizes input:disabled + span { opacity: .45; border-style: dashed; cursor: not-allowed; }
+</style>

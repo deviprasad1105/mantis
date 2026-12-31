@@ -2,26 +2,33 @@
 import Base from '../../layouts/Base.astro';
 import { db } from '../../lib/db';
 import { day, inr, itemsOf, type Order } from '../../lib/shop';
+import { orderText, storeWhatsApp, waLink } from '../../lib/whatsapp';
 const { user } = Astro.locals;
 if (!user) return Astro.redirect(`/login?next=${encodeURIComponent(Astro.url.pathname)}`);
 const o = db.prepare('SELECT * FROM orders WHERE number=?').get(Astro.params.number) as Order | undefined;
 if (!o || (o.user_id !== user.id && user.role !== 'admin')) return Astro.rewrite('/404');
 const steps = ['placed', 'packed', 'shipped', 'delivered'], at = steps.indexOf(o.status);
+const store = storeWhatsApp(), mine = o.user_id === user.id;
+const wa = store && mine && o.status !== 'cancelled' ? waLink(store, orderText(o, itemsOf(o.id))) : '';
 const fresh = Astro.url.searchParams.has('new');
 ---
 <Base title={`Order ${o.number} | Mantis Parfum`}>
   <div class="wrap page od">
     <h1>{fresh ? `Thank you, ${o.name.split(' ')[0]}` : 'Your order'}</h1>
     <p class="dim">Order <strong class="num gold">{o.number}</strong>, placed {day(o.created)}. {o.status !== 'cancelled' && o.status !== 'delivered' && `Keep ${inr(o.total)} ready for the courier.`}</p>
+    {wa && o.channel === 'whatsapp' && <div class="note send"><p>Your order is saved. One last step: send it to us on WhatsApp to confirm it.</p><a class="btn solid" href={wa} target="_blank" rel="noopener">Send on WhatsApp</a></div>}
     {o.status === 'cancelled' ? <p class="note bad">This order was cancelled.</p> : <ol>{steps.map((s, i) => <li class={i <= at ? 'done' : ''} aria-current={i === at ? 'step' : undefined}>{s}</li>)}</ol>}
-    <ul>{itemsOf(o.id).map((i) => <li><img src={`/bottles/${i.slug}-sm.webp`} alt="" width="380" height="700" /><span>{i.name}<br /><span class="dim">{i.qty} × {inr(i.price)}</span></span><span class="num">{inr(i.price * i.qty)}</span></li>)}</ul>
+    <ul>{itemsOf(o.id).map((i) => <li><img src={`/bottles/${i.slug}-sm.webp`} alt="" width="380" height="700" /><span>{i.name}<br /><span class="dim">{i.ml} ml, {i.qty} × {inr(i.price)}</span></span><span class="num">{inr(i.price * i.qty)}</span></li>)}</ul>
+    {o.discount > 0 && <p class="r"><span>Coupon {o.coupon}</span><span>−{inr(o.discount)}</span></p>}
+    {o.offer > 0 && <p class="r"><span>Automatic offer</span><span>−{inr(o.offer)}</span></p>}
     <p class="r"><span>Shipping</span><span>{o.shipping ? inr(o.shipping) : 'Free'}</span></p><p class="r t"><span>Total, cash on delivery</span><span>{inr(o.total)}</span></p>
     <address>{o.name}<br />{o.address}<br />{o.city}, {o.state} {o.pincode}<br />{o.phone}</address>
+    {wa && o.channel !== 'whatsapp' && <a class="gold" href={wa} target="_blank" rel="noopener">Ask about this order on WhatsApp</a>}
     <a class="btn" href="/account">All your orders</a>
   </div>
 </Base>
 <style>
-  .od { max-width: 680px; display: grid; gap: 1.4rem; } .od > .btn { justify-self: start; }
+  .od { max-width: 680px; display: grid; gap: 1.4rem; } .od > .btn { justify-self: start; } .send { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; justify-content: space-between; }
   ol { list-style: none; padding: 0; margin: 1rem 0; display: grid; grid-template-columns: repeat(4, 1fr); } ol li { border-top: 2px solid var(--line); padding-top: .7rem; color: var(--dim); font-size: .92rem; text-transform: capitalize; } ol .done { border-color: var(--gold); color: var(--hi); }
   ul { list-style: none; padding: 0; margin: 0; } ul li { display: grid; grid-template-columns: 52px 1fr auto; gap: 1.1rem; align-items: center; padding: 1rem 0; border-bottom: 1px solid var(--line); } ul img { width: 52px; height: auto; }
   .r { display: flex; justify-content: space-between; } .t { font-weight: 600; font-size: 1.15rem; color: var(--hi); margin-top: -1rem; } address { font-style: normal; color: var(--dim); white-space: pre-line; }

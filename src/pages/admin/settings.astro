@@ -1,0 +1,40 @@
+---
+import Admin from '../../layouts/Admin.astro';
+import { setSetting } from '../../lib/db';
+import { discoveryPrice, offer } from '../../lib/offer';
+import { phoneDigits, storeWhatsApp, waLink } from '../../lib/whatsapp';
+let error = '', typed = storeWhatsApp() && `+${storeWhatsApp()}`;
+if (Astro.request.method === 'POST') {
+  const f = await Astro.request.formData();
+  if (f.has('offer_percent')) {
+    const n = (k: string) => { const v = String(f.get(k) ?? '').trim(); return v === '' ? 0 : /^\d{1,6}$/.test(v) ? Number(v) : NaN; };
+    const pc = n('offer_percent'), min = n('offer_min'), set = n('discovery_price');
+    if (pc <= 90 && !Number.isNaN(min) && !Number.isNaN(set)) { setSetting('offer_percent', String(pc)); setSetting('offer_min', String(min * 100)); setSetting('discovery_price', String(set * 100)); return Astro.redirect('/admin/settings?saved', 303); }
+    error = 'Use whole numbers: a percentage from 0 to 90, and prices in rupees.';
+  } else {
+  typed = String(f.get('whatsapp') ?? '').trim().slice(0, 25);
+  const d = typed ? phoneDigits(typed) : '';
+  if (d !== null) { setSetting('whatsapp', d); return Astro.redirect('/admin/settings?saved', 303); }
+  error = 'Enter a 10-digit Indian mobile number, or a full number with its country code.';
+  }
+  Astro.response.status = 400;
+}
+const now = storeWhatsApp(), o = offer();
+---
+<Admin title="Settings">
+  <h1>Settings</h1>
+  {error && <p class="note bad" role="alert">Not saved. {error}</p>}
+  <form method="post" class="form">
+    <div class="field"><label for="wa">WhatsApp number for orders</label><input id="wa" name="whatsapp" type="tel" value={typed} placeholder="98765 43210" /><small>Customers who choose WhatsApp at checkout send their order here. Change it any time; leave it empty to turn WhatsApp ordering off.</small></div>
+    <button class="btn solid">Save number</button>
+  </form>
+  <p class="dim now">{now ? <>WhatsApp ordering is on. <a class="gold" href={waLink(now)} target="_blank" rel="noopener">Test +{now}</a></> : 'WhatsApp ordering is off.'}</p>
+  <h2>Offer and discovery set</h2>
+  <form method="post" class="form">
+    <div class="field"><label for="op">Automatic discount (%)</label><input id="op" name="offer_percent" inputmode="numeric" value={o.percent} /><small>Comes off by itself, with no code. Enter 0 to switch the offer off.</small></div>
+    <div class="field"><label for="om">When the bag reaches (₹)</label><input id="om" name="offer_min" inputmode="numeric" value={o.min / 100} /><small>Checked after any coupon has come off.</small></div>
+    <div class="field"><label for="dp">Discovery set price (₹)</label><input id="dp" name="discovery_price" inputmode="numeric" value={discoveryPrice() / 100} /><small>Shown on the home page as coming soon. Enter 0 to hide the price.</small></div>
+    <button class="btn solid">Save offer</button>
+  </form>
+</Admin>
+<style>h2 { font-size: 1.8rem; margin: 3rem 0 1.4rem; } h1 { font-size: 2.6rem; margin-bottom: 1.8rem; } .form { max-width: 30rem; } .form .btn { justify-self: start; } .note { margin-bottom: 1.5rem; } .now { margin-top: 1.5rem; }</style>

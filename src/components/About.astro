@@ -1,5 +1,5 @@
 ---
-import type { Product } from '../lib/shop';
+import { otherSizes, type Product } from '../lib/shop';
 interface Props { items: Product[] }
 const { items } = Astro.props;
 ---
@@ -7,7 +7,7 @@ const { items } = Astro.props;
   <div class="words">
     <h2>About Mantis</h2>
     <p class="lead">Mantis is a perfume house from India, owned by Vishal Singh.</p>
-    <p>We make extrait de parfum and nothing else. Every fragrance comes in the same 50 ml bottle, with the same horned cap and the same black and gold label, so the only thing left to choose is the scent.</p>
+    <p>We make extrait de parfum and nothing else. Every fragrance comes in the same {otherSizes().length ? '' : '50 ml '}bottle, with the same horned cap and the same black and gold label, so the only thing left to choose is the scent.</p>
     <p class="sign"><strong>Vishal Singh</strong><span>Owner, Mantis Parfum</span></p>
   </div>
   <div class="line" aria-hidden="true">

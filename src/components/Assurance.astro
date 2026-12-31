@@ -1,0 +1,42 @@
+---
+// What Mantis promises, where to read reviews, how ordering works, and what the price is made of.
+import type { Product } from '../lib/shop';
+import { inr } from '../lib/shop';
+import { INSTAGRAM, offer } from '../lib/offer';
+import { storeWhatsApp, waLink } from '../lib/whatsapp';
+interface Props { items: Product[] }
+const wa = storeWhatsApp(), o = offer(), GST = 18;
+const PROMISES = [
+  ['8+ hour sillage, expected', 'Every fragrance is built for an 8+ hour trail on skin. Your skin, the weather and how much you spray will move the exact hours, so wear it through a full day and judge it by your evening.'],
+  ['Handcrafted extrait', 'Each bottle is a 35% extrait de parfum, handcrafted in India in small batches and blended drop by drop.'],
+  ['Clear price, no surprises', `Every price you see is final and includes GST. Nothing is added for tax at checkout${o.percent ? `, and orders${o.min ? ` of ${inr(o.min)} or above` : ''} get ${o.percent}% off automatically` : ''}.`],
+];
+const STEPS = [['Add to your bag', 'Choose your fragrances and sizes.'], ['Check out', 'Tell us where to deliver.'], ['Pay on delivery', wa ? 'Pay the courier in cash. You can also send your order on WhatsApp.' : 'Pay the courier in cash when it arrives.']];
+const prices = [...new Set(Astro.props.items.map((p) => p.price))].sort((a, b) => a - b).map((price) => { const base = Math.round(price / (1 + GST / 100)); return { price, base, tax: price - base, names: Astro.props.items.filter((p) => p.price === price).map((p) => p.name).join(', ') }; });
+---
+<section class="wrap sure" id="reviews">
+  <header data-rv><h2>Our assurance, and what customers say</h2><p class="dim">We would rather you hear it from the people wearing Mantis than from us.</p></header>
+  <div class="cols">
+    <ul>{PROMISES.map(([t, d]) => <li data-rv><h3>{t}</h3><p class="dim">{d}</p></li>)}</ul>
+    <aside data-rv>
+      <h3>Happy customers</h3><p>Real words from real wearers are saved on our Instagram. Read them before you choose, then ask us anything.</p>
+      <p class="dim">Wearing Mantis already? Send us your review and your words could be featured there.</p>
+      <a class="btn solid" href={INSTAGRAM} target="_blank" rel="noopener">Read reviews on Instagram</a>
+      {wa && <a class="btn" href={waLink(wa, 'Hi Mantis Parfum! Could you share some customer reviews with me?')} target="_blank" rel="noopener">Ask for reviews on WhatsApp</a>}
+    </aside>
+  </div>
+  <h2 class="how" data-rv>How to order</h2>
+  <ol>{STEPS.map(([t, d]) => <li data-rv><h3>{t}</h3><p class="dim">{d}</p></li>)}</ol>
+  <details><summary>See the price breakup</summary>
+    <p class="dim">Each 50 ml price already includes {GST}% GST. No extra GST is added at checkout.</p>
+    {prices.map((x) => <div class="pr num"><span>{x.names}</span><span class="dim">Base {inr(x.base)} + GST {inr(x.tax)}</span><strong>{inr(x.price)}</strong></div>)}
+  </details>
+</section>
+<style>
+  .sure { padding-block: clamp(5rem, 10vw, 8rem) 0; } header { max-width: 40rem; display: grid; gap: .9rem; margin-bottom: 2.6rem; } h3 { font-size: 1.4rem; margin: 0 0 .5rem; color: var(--hi); } p { margin: 0; } ul, ol { list-style: none; margin: 0; padding: 0; }
+  .cols { display: grid; grid-template-columns: 1.4fr 1fr; gap: clamp(1.6rem, 5vw, 5rem); align-items: start; } .cols li { padding: 1.4rem 0; border-top: 1px solid var(--line); } .cols li:last-child { border-bottom: 1px solid var(--line); }
+  aside { display: grid; gap: 1rem; padding: clamp(1.4rem, 3vw, 2.4rem); border: 1px solid color-mix(in srgb, var(--gold) 45%, transparent); border-radius: 4px; background: radial-gradient(90% 70% at 90% 0, color-mix(in srgb, var(--gold) 20%, transparent), transparent), var(--up); box-shadow: 0 22px 50px rgb(0 0 0 / .45); } aside h3 { margin: 0; font-size: 1.8rem; }
+  .how { margin: clamp(3.5rem, 7vw, 6rem) 0 1.8rem; } ol { counter-reset: s; display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.4rem; } ol li { counter-increment: s; padding: 1.5rem; background: var(--up); border: 1px solid var(--line); border-radius: 4px; box-shadow: 0 14px 30px rgb(0 0 0 / .38); } ol li::before { content: counter(s); font: 300 2rem/1 'Texturina Variable', serif; color: var(--gold); display: block; margin-bottom: .8rem; }
+  details { margin-top: 2rem; } summary { cursor: pointer; color: var(--gold); padding: .7rem 0; } .pr { display: grid; grid-template-columns: 1fr auto auto; gap: .3rem 2rem; padding: 1rem 0; border-top: 1px solid var(--line); margin-top: 1rem; } .pr strong { color: var(--hi); }
+  @media (max-width: 800px) { .cols, ol { grid-template-columns: 1fr; } ol { gap: .9rem; } .pr { grid-template-columns: 1fr auto; } .pr span:first-child { grid-column: 1 / -1; } }
+</style>

@@ -1,0 +1,49 @@
+---
+// The discovery pack and the automatic offer. The numbers are the ones the bag really uses (lib/offer.ts).
+import { discoveryPrice, offer } from '../lib/offer';
+import { inr, shippingFee } from '../lib/shop';
+import { storeWhatsApp, waLink } from '../lib/whatsapp';
+const o = offer(), set = discoveryPrice(), wa = storeWhatsApp(), fee = shippingFee(), cut = Math.round((o.min * o.percent) / 100);
+---
+<section class="wrap disc" id="discovery">
+  <div class="pack" data-rv>
+    <h2>Feels costly?<br /><span>Try the discovery pack first.</span></h2>
+    <p class="lead">Wear all eight Mantis fragrances before you commit to a full bottle, and feel the difference yourself.</p>
+    <p class="dim">Spray it in the morning, live your day in it, and notice what is still there by evening. You will know, on your own skin, the difference between the perfumes in the market and what Mantis sells.</p>
+    <div class="versus">
+      <div><span class="dim">Others in the market</span><strong>1 to 2 hours</strong><p class="dim">A loud first spray that fades before your day has even started, so you spray again, and again.</p></div>
+      <div class="us"><span>Mantis Parfum</span><strong>8+ hours of sillage</strong><p>A 35% extrait whose trail people notice when you enter, and remember after you leave.</p></div>
+    </div>
+    <div class="end"><p class="lead">A presence that stays with you all day.</p><a class="btn solid" href="#discovery-set">Try the discovery pack</a></div>
+  </div>
+
+  {o.percent > 0 && <header data-rv><h2>{o.percent}% off orders {o.min > 0 && <>of {inr(o.min)} or above</>}</h2><p class="dim">Add fragrances to your bag{o.min > 0 && <> and once they reach <b>{inr(o.min)}</b></>}, <b>{o.percent}% off</b> applies by itself in your bag and at checkout. All prices include GST{fee === 0 && ', and shipping is free'}.</p></header>}
+  <div class:list={['two', !o.percent && 'one']}>
+    {o.percent > 0 && <article data-rv>
+      <span class="tagged">Applied automatically, no code needed</span>
+      <h3>{o.percent}% off{o.min > 0 && ` at ${inr(o.min)}+`}</h3>
+      <p class="dim">Pick any fragrances you love, in any size. The discount appears in your bag the moment you qualify, and carries through checkout. A coupon can be used as well; it comes off first.</p>
+      {o.min > 0 && <p class="sum num"><s>{inr(o.min)}</s> <strong>{inr(o.min - cut)}</strong> <span class="dim">{inr(cut)} off</span></p>}
+      <a class="btn solid" href="/fragrances">Shop the collection</a>
+    </article>}
+    <article class="set" id="discovery-set" data-rv>
+      <img src="/scenes/collection.webp" alt="All eight Mantis fragrances together on black marble" width="900" height="560" loading="lazy" />
+      <span class="tagged">In the making, coming soon</span>
+      <h3>The Discovery Set</h3>
+      <p class="dim">All eight Mantis fragrances in one pack, so you can wear each one before choosing your signature.{wa && ' Register your interest and we will message you when it is ready.'}</p>
+      {set > 0 && <p class="sum num"><strong>{inr(set)}</strong> <span class="dim">including GST, coming soon</span></p>}
+      {wa && <a class="btn" href={waLink(wa, `Hi Mantis Parfum! I'm interested in the 8-fragrance Discovery Set${set ? ` (${inr(set)} including GST)` : ''}. Please message me when it is ready.`)} target="_blank" rel="noopener">Register interest on WhatsApp</a>}
+    </article>
+  </div>
+</section>
+<style>
+  .disc { padding-bottom: clamp(5rem, 10vw, 8rem); display: grid; gap: 1.6rem; } h2 span { color: var(--gold); } h3 { font-size: 1.9rem; margin: 0; } p { margin: 0; } b { color: var(--hi); font-weight: 600; }
+  .pack { display: grid; gap: 1.2rem; padding: clamp(1.4rem, 4vw, 3.4rem); border: 1px solid color-mix(in srgb, var(--gold) 45%, transparent); border-radius: 4px; background: radial-gradient(60% 90% at 88% 0, color-mix(in srgb, var(--gold) 20%, transparent), transparent), var(--up); box-shadow: 0 26px 60px rgb(0 0 0 / .5); }
+  .pack > p { max-width: 42rem; } .lead { font: 300 1.3rem/1.4 'Texturina Variable', serif; color: var(--hi); }
+  .versus { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--line); border-radius: 3px; margin-block: .6rem; } .versus > div { padding: 1.5rem; display: grid; gap: .5rem; align-content: start; } .versus strong { font: 300 clamp(1.5rem, 2.6vw, 2.1rem)/1.15 'Texturina Variable', serif; }
+  .us { background: linear-gradient(120deg, color-mix(in srgb, var(--gold) 24%, transparent), color-mix(in srgb, var(--gold) 7%, transparent)); } .us span { color: var(--gold); font-weight: 500; } .us strong { color: var(--hi); }
+  .end { display: flex; flex-wrap: wrap; gap: 1rem 2rem; justify-content: space-between; align-items: center; } header { max-width: 40rem; display: grid; gap: .9rem; margin-top: clamp(3rem, 7vw, 6rem); }
+  .two { display: grid; grid-template-columns: 1.25fr 1fr; gap: 1.6rem; } .two.one { grid-template-columns: minmax(0, 36rem); } article { display: grid; gap: 1rem; align-content: start; justify-items: start; padding: clamp(1.3rem, 2.6vw, 2.2rem); border: 1px solid var(--line); border-radius: 4px; background: var(--up); box-shadow: 0 18px 42px rgb(0 0 0 / .42); scroll-margin-top: 6rem; }
+  .tagged { padding: .3rem .75rem; border: 1px solid var(--gold); border-radius: 2px; color: var(--hi); font-size: .85rem; } .set img { width: 100%; height: auto; border-radius: 3px; } .sum { display: flex; flex-wrap: wrap; gap: .3rem 1rem; align-items: baseline; } .sum strong { font: 300 2.3rem/1.1 'Texturina Variable', serif; color: var(--hi); } .sum s { color: var(--dim); font-size: 1.3rem; }
+  @media (max-width: 860px) { .two { grid-template-columns: 1fr; } } @media (max-width: 560px) { .versus { grid-template-columns: 1fr; } }
+</style>

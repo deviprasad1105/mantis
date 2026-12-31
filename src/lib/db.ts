@@ -33,6 +33,23 @@ CREATE TABLE IF NOT EXISTS order_items(
   order_id INTEGER NOT NULL REFERENCES orders(id) ON DELETE CASCADE, slug TEXT NOT NULL, name TEXT NOT NULL, price INTEGER NOT NULL, qty INTEGER NOT NULL);
 `);
 
+db.exec(`CREATE TABLE IF NOT EXISTS coupons(
+  code TEXT PRIMARY KEY, kind TEXT NOT NULL CHECK(kind IN ('percent','flat')), value INTEGER NOT NULL CHECK(value > 0), min INTEGER NOT NULL DEFAULT 0,
+  starts TEXT NOT NULL, ends TEXT NOT NULL, max_uses INTEGER NOT NULL DEFAULT 0, once INTEGER NOT NULL DEFAULT 0, active INTEGER NOT NULL DEFAULT 1)`);
+// Extra sizes of a fragrance. The 50 ml bottle is the product row itself.
+db.exec(`CREATE TABLE IF NOT EXISTS sizes(
+  slug TEXT NOT NULL REFERENCES products(slug) ON DELETE CASCADE, ml INTEGER NOT NULL CHECK(ml > 0 AND ml <> 50),
+  price INTEGER NOT NULL CHECK(price >= 0), stock INTEGER NOT NULL CHECK(stock >= 0), visible INTEGER NOT NULL DEFAULT 1, PRIMARY KEY(slug, ml))`);
+// Columns added after the first release. Existing orders keep the defaults.
+db.transaction(() => {
+  const has = new Set((db.prepare('PRAGMA table_info(orders)').all() as { name: string }[]).map((c) => c.name));
+  if (!has.has('coupon')) db.exec("ALTER TABLE orders ADD COLUMN coupon TEXT NOT NULL DEFAULT ''");
+  if (!has.has('discount')) db.exec('ALTER TABLE orders ADD COLUMN discount INTEGER NOT NULL DEFAULT 0');
+  if (!has.has('offer')) db.exec('ALTER TABLE orders ADD COLUMN offer INTEGER NOT NULL DEFAULT 0');
+  if (!has.has('channel')) db.exec("ALTER TABLE orders ADD COLUMN channel TEXT NOT NULL DEFAULT 'site'");
+  if (!(db.prepare('PRAGMA table_info(order_items)').all() as { name: string }[]).some((c) => c.name === 'ml')) db.exec('ALTER TABLE order_items ADD COLUMN ml INTEGER NOT NULL DEFAULT 50');
+}).immediate();
+
 export function hashPassword(pw: string) {
   const salt = randomBytes(16);
   return `${salt.toString('hex')}:${scryptSync(pw, salt, 64).toString('hex')}`;

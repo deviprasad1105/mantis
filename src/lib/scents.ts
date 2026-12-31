@@ -14,9 +14,9 @@ export const SCENTS: Record<string, Scent> = {
     { img: 'sakura-petal', x: 35, y: -31, s: 8, r: -50, d: 2.2 }, { img: 'sakura-petal', x: -46, y: 41, s: 17, r: 110, d: 3.2, blur: 6 },
     { img: 'sakura-petal', x: -17, y: 30, s: 8, r: -80, d: 2.6, front: true }] },
   glacier: { mode: 2, juice: '#a493ea', deep: '#0a0815', glow: '#51429c', pieces: [
-    { img: 'ice-cluster', x: -20, y: 21, s: 40, r: -8, d: 1.2 }, { img: 'ice-cluster', x: 23.5, y: 28, s: 33, r: 12, d: 1.5, flip: true },
-    { img: 'ice-shard', x: 28, y: -22, s: 17, r: -14, d: 1.9 }, { img: 'ice-shard', x: -27, y: -30, s: 12, r: 70, d: 2.3 },
-    { img: 'ice-shard', x: -50, y: -39, s: 20, r: 120, d: 3.2, blur: 6 }] },
+    { img: 'snow-drift', x: 0, y: 29, s: 88, d: .5 }, { img: 'snow-drift', x: 2, y: 38, s: 74, d: .8, front: true, flip: true },
+    { img: 'snow-puff', x: 27, y: -23, s: 7, d: 1.9 }, { img: 'snow-puff', x: -27, y: -28, s: 5, d: 2.3 },
+    { img: 'snow-puff', x: 23, y: 8, s: 4, d: 2.6, front: true }, { img: 'snow-puff', x: -48, y: -36, s: 15, d: 3.2, blur: 5 }] },
   hydrox: { mode: 3, juice: '#4a9fea', deep: '#030d18', glow: '#12538f', pieces: [
     { img: 'water-splash', x: -19, y: 11, s: 42, d: 1.2 }, { img: 'water-splash', x: 22, y: 25, s: 36, r: -14, d: 1.5, flip: true },
     { img: 'drops', x: 27.5, y: -23, s: 25, d: 2 }, { img: 'drops', x: -23, y: -35, s: 12, r: 90, d: 2.4 },
